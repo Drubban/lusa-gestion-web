@@ -20,7 +20,7 @@ class RevisionRequest extends FormularioBase
             'disp' => ['required', Rule::enum(DispositivoRevision::class)],
             'unidad_id' => ['required', 'integer', 'exists:unidades,id'],
             'fecha_reporte' => ['required', 'date', 'before_or_equal:today'],
-            'hora_entrada' => ['required', 'date_format:H:i'],
+            'hora_entrada' => ['nullable', 'date_format:H:i'],
             'hora_salida' => ['nullable', 'date_format:H:i'],
             'ruta' => ['nullable', 'string', 'max:255'],
             'problema' => ['required', 'string', 'max:3000'],

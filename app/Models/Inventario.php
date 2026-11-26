@@ -19,11 +19,14 @@ class Inventario extends Model
         'fecha_entrega', 'departamento_id', 'area', 'nombre_recibe', 'clave_empleado',
         'categoria', 'nombre', 'marca', 'modelo', 'numero_serie', 'cantidad',
         'descripcion', 'imagen', 'created_by',
+        'folio_inventario', 'imei', 'sim', 'telefono', 'stock', 'entregado', 'puesto', 'sede', 'observaciones',
     ];
 
     protected $casts = [
         'fecha_entrega' => 'date',
         'cantidad' => 'integer',
+        'stock' => 'integer',
+        'entregado' => 'integer',
         'categoria' => CategoriaInventario::class,
     ];
 
@@ -46,12 +49,17 @@ class Inventario extends Model
     {
         return $query
             ->when($filtros['categoria'] ?? null, fn ($q, $v) => $q->where('categoria', $v))
+            ->when($filtros['sede'] ?? null, fn ($q, $v) => $q->where('sede', $v))
+            ->when(($filtros['existencia'] ?? null) === 'con_stock', fn ($q) => $q->where('stock', '>', 0))
             ->when(($filtros['desde'] ?? null) && ($filtros['hasta'] ?? null), fn ($q) => $q->whereBetween('fecha_entrega', [$filtros['desde'], $filtros['hasta']]))
             ->when($filtros['search'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w
                 ->where('nombre_recibe', 'ILIKE', "%{$t}%")
                 ->orWhere('clave_empleado', 'ILIKE', "%{$t}%")
                 ->orWhere('nombre', 'ILIKE', "%{$t}%")
                 ->orWhere('numero_serie', 'ILIKE', "%{$t}%")
-                ->orWhere('area', 'ILIKE', "%{$t}%")));
+                ->orWhere('area', 'ILIKE', "%{$t}%")
+                ->orWhere('imei', 'ILIKE', "%{$t}%")
+                ->orWhere('telefono', 'ILIKE', "%{$t}%")
+                ->orWhere('puesto', 'ILIKE', "%{$t}%")));
     }
 }

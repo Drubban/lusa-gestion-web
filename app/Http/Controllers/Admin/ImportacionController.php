@@ -2,16 +2,27 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\CategoriaInventario;
+use App\Enums\DispositivoRevision;
+use App\Enums\EstadoActividad;
+use App\Enums\EstadoRevision;
 use App\Enums\TipoTecnologia;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ImportarCsvRequest;
+use App\Models\ActividadGeneral;
+use App\Models\Ajuste;
+use App\Models\Departamento;
+use App\Models\Inventario;
 use App\Models\Operador;
+use App\Models\RevisionOptocontrol;
 use App\Models\Tecnologia;
 use App\Models\Unidad;
 use App\Models\Zona;
 use App\Services\AsignacionService;
 use App\Services\BitacoraService;
+use App\Services\ResolutorOperador;
 use App\Support\LectorCsv;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -30,17 +41,23 @@ class ImportacionController extends Controller
             if ($fila['numero_economico'] === '') {
                 return "Linea {$linea}: numero economico vacio.";
             }
-            if (Unidad::where('numero_economico', $fila['numero_economico'])->exists()) {
-                return "Linea {$linea}: la unidad {$fila['numero_economico']} ya existe.";
+            $nombre = ($fila['nombre_unidad'] ?? '') ?: null;
+            $existente = Unidad::where('numero_economico', $fila['numero_economico'])->first();
+            if ($existente) {
+                // Solo completa el apodo si estaba vacio
+                if ($nombre && ! $existente->nombre_unidad) {
+                    $existente->update(['nombre_unidad' => $nombre]);
+                }
+
+                return self::omitida("Linea {$linea}: la unidad {$fila['numero_economico']} ya existe.");
             }
-            $zona = Zona::whereRaw('LOWER(nombre) = ?', [mb_strtolower($fila['zona'])])->first();
-            if (! $zona) {
-                return "Linea {$linea}: la zona '{$fila['zona']}' no existe. Dala de alta antes de importar.";
+            if ($fila['zona'] === '') {
+                return "Linea {$linea}: la unidad {$fila['numero_economico']} no trae zona.";
             }
             Unidad::create([
                 'numero_economico' => $fila['numero_economico'],
-                'nombre_unidad' => $fila['nombre_unidad'] ?? null ?: null,
-                'zona_id' => $zona->id,
+                'nombre_unidad' => $nombre,
+                'zona_id' => $this->zona($fila['zona'])->id,
                 'activo' => LectorCsv::booleano($fila['activo'] ?? null),
             ]);
 
@@ -55,7 +72,7 @@ class ImportacionController extends Controller
                 return "Linea {$linea}: clave o nombre vacio.";
             }
             if (Operador::where('clave_operador', $fila['clave_operador'])->exists()) {
-                return "Linea {$linea}: el operador {$fila['clave_operador']} ya existe.";
+                return self::omitida("Linea {$linea}: el operador {$fila['clave_operador']} ya existe.");
             }
             $operador = Operador::create([
                 'clave_operador' => $fila['clave_operador'],
@@ -107,6 +124,195 @@ class ImportacionController extends Controller
         }, 'tecnologias');
     }
 
+    /**
+     * Ajustes TELPO. Si el folio ya existe solo completa campos vacios;
+     * sin folio se evita duplicar por unidad + fecha + hora + monto.
+     */
+    public function ajustes(ImportarCsvRequest $request)
+    {
+        $operadores = new ResolutorOperador();
+
+        return $this->procesar($request, ['fecha', 'monto_total', 'numero_economico'], function (array $fila, int $linea) use ($request, $operadores) {
+            $unidad = Unidad::where('numero_economico', $fila['numero_economico'])->first();
+            if (! $unidad) {
+                return "Linea {$linea}: la unidad {$fila['numero_economico']} no existe (importa primero las unidades).";
+            }
+            $fecha = self::fecha($fila['fecha']);
+            $hora = self::hora($fila['hora'] ?? '') ?? '00:00';
+            if (! $fecha || ! is_numeric($fila['monto_total'])) {
+                return "Linea {$linea}: fecha o monto invalido.";
+            }
+            $folio = ($fila['folio'] ?? '') ?: null;
+            $extras = array_filter([
+                'observaciones' => $fila['observaciones'] ?? '',
+                'ingeniero' => $fila['ingeniero'] ?? '',
+                'archivo_origen' => mb_substr($fila['archivo_origen'] ?? '', 0, 255),
+            ], fn ($v) => $v !== '');
+
+            $existente = $folio
+                ? Ajuste::where('folio', $folio)->first()
+                : Ajuste::whereNull('folio')->where('unidad_id', $unidad->id)->whereDate('fecha', $fecha)
+                    ->whereTime('hora', '=', "{$hora}:00")->where('monto_total', $fila['monto_total'])->first();
+            if ($existente) {
+                $faltantes = array_filter($extras, fn ($v, $k) => blank($existente->{$k}), ARRAY_FILTER_USE_BOTH);
+                $faltantes && $existente->update($faltantes);
+
+                return self::omitida("Linea {$linea}: el ajuste " . ($folio ?? 'sin folio') . ' ya estaba registrado' . ($faltantes ? ' (se completaron datos).' : '.'));
+            }
+
+            $operador = $operadores->resolver(($fila['clave_operador'] ?? '') ?: null, ($fila['operador'] ?? '') ?: null);
+            if (! $operador) {
+                return "Linea {$linea}: no se pudo identificar al operador (clave '{$fila['clave_operador']}', nombre '{$fila['operador']}').";
+            }
+            $ajuste = Ajuste::create([
+                'folio' => $folio,
+                'fecha' => $fecha,
+                'hora' => $hora,
+                'monto_total' => $fila['monto_total'],
+                'operador_id' => $operador->id,
+                'unidad_id' => $unidad->id,
+                'zona_id' => $unidad->zona_id,
+                'firmado' => LectorCsv::booleano($fila['firmado'] ?? null, false),
+                'created_by' => $request->user()->id,
+            ] + $extras);
+
+            return $operadores->avisos
+                ? self::aviso("Linea {$linea} (folio {$ajuste->folio_visible}): " . implode('; ', $operadores->avisos) . '.')
+                : null;
+        }, 'ajustes');
+    }
+
+    /** Bitacora de optocontrol (Hoja1 de Actividades). */
+    public function revisiones(ImportarCsvRequest $request)
+    {
+        $unidades = Unidad::with('zona:id,nombre')->get(['id', 'numero_economico', 'nombre_unidad', 'zona_id'])->keyBy('numero_economico');
+
+        return $this->procesar($request, ['disp', 'numero_economico', 'fecha_reporte', 'problema'], function (array $fila, int $linea) use ($request, $unidades) {
+            $unidad = $unidades->get($fila['numero_economico']);
+            if (! $unidad) {
+                return "Linea {$linea}: la unidad {$fila['numero_economico']} no existe (importa primero las unidades).";
+            }
+            $disp = DispositivoRevision::tryFrom(mb_strtolower($fila['disp']));
+            $fecha = self::fecha($fila['fecha_reporte']);
+            if (! $disp || ! $fecha) {
+                return "Linea {$linea}: dispositivo '{$fila['disp']}' o fecha invalidos.";
+            }
+            $entrada = self::hora($fila['hora_entrada'] ?? '');
+            $salida = self::hora($fila['hora_salida'] ?? '');
+            $problema = $fila['problema'] ?: '(sin descripcion)';
+
+            $duplicada = RevisionOptocontrol::where('unidad_id', $unidad->id)->where('disp', $disp->value)
+                ->whereDate('fecha_reporte', $fecha)->where('problema', $problema)
+                ->when($entrada, fn ($q) => $q->whereTime('hora_entrada', '=', "{$entrada}:00"), fn ($q) => $q->whereNull('hora_entrada'))
+                ->exists();
+            if ($duplicada) {
+                return self::omitida("Linea {$linea}: revision ya registrada.");
+            }
+            $horas = is_numeric($fila['tiempo_estancia'] ?? null) ? (float) $fila['tiempo_estancia'] : null;
+            if ($horas === null && $entrada && $salida) {
+                $horas = round(Carbon::createFromFormat('H:i', $entrada)->diffInMinutes(Carbon::createFromFormat('H:i', $salida)) / 60, 2);
+            }
+            // El apodo del Excel completa el catalogo si la unidad no lo tenia
+            if (($fila['nombre_unidad'] ?? '') !== '' && ! $unidad->nombre_unidad) {
+                $unidad->update(['nombre_unidad' => $fila['nombre_unidad']]);
+            }
+            RevisionOptocontrol::create([
+                'disp' => $disp,
+                'unidad_id' => $unidad->id,
+                'fecha_reporte' => $fecha,
+                'hora_entrada' => $entrada,
+                'hora_salida' => $salida,
+                'ruta' => ($fila['ruta'] ?? '') ?: ucfirst((string) $unidad->zona?->nombre),
+                'problema' => $problema,
+                'solucion' => ($fila['solucion'] ?? '') ?: null,
+                'status' => EstadoRevision::tryFrom(mb_strtolower($fila['status'] ?? '')) ?? EstadoRevision::Pendiente,
+                'tiempo_estancia' => $horas,
+                'responsable' => ($fila['responsable'] ?? '') ?: null,
+                'created_by' => $request->user()->id,
+            ]);
+
+            return null;
+        }, 'revisiones');
+    }
+
+    /** Actividades generales del departamento (Hoja3 de Actividades). */
+    public function actividades(ImportarCsvRequest $request)
+    {
+        return $this->procesar($request, ['fecha', 'area'], function (array $fila, int $linea) use ($request) {
+            $fecha = self::fecha($fila['fecha']);
+            if (! $fecha) {
+                return "Linea {$linea}: fecha invalida.";
+            }
+            $datos = [
+                'fecha' => $fecha,
+                'area' => mb_substr($fila['area'] ?: 'Sin area', 0, 150),
+                'problema' => ($fila['problema'] ?? '') ?: null,
+                'solucion' => ($fila['solucion'] ?? '') ?: null,
+            ];
+            if (! $datos['problema'] && ! $datos['solucion']) {
+                return "Linea {$linea}: sin problema ni solucion.";
+            }
+            $existe = ActividadGeneral::whereDate('fecha', $fecha)->where('area', $datos['area'])
+                ->where(fn ($q) => $datos['problema'] ? $q->where('problema', $datos['problema']) : $q->whereNull('problema'))
+                ->where(fn ($q) => $datos['solucion'] ? $q->where('solucion', $datos['solucion']) : $q->whereNull('solucion'))
+                ->exists();
+            if ($existe) {
+                return self::omitida("Linea {$linea}: actividad ya registrada.");
+            }
+            ActividadGeneral::create($datos + [
+                'status' => EstadoActividad::tryFrom(mb_strtolower($fila['status'] ?? '')) ?? EstadoActividad::Pendiente,
+                'atendio' => mb_substr($fila['atendio'] ?? '', 0, 255) ?: null,
+                'created_by' => $request->user()->id,
+            ]);
+
+            return null;
+        }, 'actividades');
+    }
+
+    /** Inventario de almacen. El folio del Excel (columna No) identifica cada renglon. */
+    public function inventario(ImportarCsvRequest $request)
+    {
+        $departamentos = Departamento::pluck('id', 'nombre')->mapWithKeys(fn ($id, $n) => [mb_strtolower($n) => $id]);
+
+        return $this->procesar($request, ['nombre', 'categoria'], function (array $fila, int $linea) use ($request, $departamentos) {
+            $categoria = CategoriaInventario::tryFrom(mb_strtolower($fila['categoria'])) ?? CategoriaInventario::Otros;
+            $cantidad = max(1, (int) ($fila['cantidad'] ?? 1));
+            $stock = max(0, (int) ($fila['stock'] ?? 0));
+            $texto = fn (string $campo, int $max) => mb_substr($fila[$campo] ?? '', 0, $max) ?: null;
+            $datos = [
+                'nombre' => mb_substr($fila['nombre'], 0, 100),
+                'descripcion' => $texto('descripcion', 2000),
+                'categoria' => $categoria,
+                'marca' => $texto('marca', 100),
+                'modelo' => $texto('modelo', 100),
+                'numero_serie' => $texto('numero_serie', 100),
+                'imei' => $texto('imei', 100),
+                'sim' => $texto('sim', 100),
+                'telefono' => $texto('telefono', 50),
+                'cantidad' => $cantidad,
+                'stock' => $stock,
+                'entregado' => ($fila['entregado'] ?? '') !== '' ? max(0, (int) $fila['entregado']) : max(0, $cantidad - $stock),
+                'departamento_id' => $departamentos->get(mb_strtolower($fila['departamento'] ?? '')),
+                'area' => $texto('area', 100),
+                'nombre_recibe' => $texto('nombre_recibe', 100),
+                'clave_empleado' => $texto('clave_empleado', 50),
+                'fecha_entrega' => self::fecha($fila['fecha_entrega'] ?? ''),
+                'puesto' => $texto('puesto', 100),
+                'sede' => $texto('sede', 100),
+                'observaciones' => $texto('observaciones', 3000),
+            ];
+            $folio = ctype_digit($fila['folio_inventario'] ?? '') ? (int) $fila['folio_inventario'] : null;
+            if ($folio && ($existente = Inventario::where('folio_inventario', $folio)->first())) {
+                $existente->update($datos);
+
+                return self::omitida("Linea {$linea}: folio de inventario {$folio} actualizado.");
+            }
+            Inventario::create($datos + ['folio_inventario' => $folio, 'created_by' => $request->user()->id]);
+
+            return null;
+        }, 'registros de inventario');
+    }
+
     public function plantillaTecnologias()
     {
         $columnas = ['numero_economico', 'tipo', 'nombre', 'activo'];
@@ -129,18 +335,29 @@ class ImportacionController extends Controller
     /**
      * Recorre el CSV fila por fila; cada fila corre en su propia transaccion
      * para que un error no revierta las filas correctas.
+     * El callback devuelve null (importada), un texto (error) o un resultado
+     * de self::omitida() / self::aviso().
      */
     private function procesar(ImportarCsvRequest $request, array $requeridas, callable $porFila, string $entidad)
     {
         $lector = new LectorCsv($request->file('archivo')->getRealPath());
         $importadas = 0;
+        $omitidas = 0;
         $errores = [];
+        $avisos = [];
 
         try {
             foreach ($lector->filas($requeridas) as $linea => $fila) {
                 try {
-                    $error = DB::transaction(fn () => $porFila($fila, $linea));
-                    $error ? $errores[] = $error : $importadas++;
+                    $resultado = DB::transaction(fn () => $porFila($fila, $linea));
+                    if ($resultado === null) {
+                        $importadas++;
+                    } elseif (is_array($resultado)) {
+                        $resultado['tipo'] === 'omitida' ? $omitidas++ : $importadas++;
+                        $avisos[] = $resultado['mensaje'];
+                    } else {
+                        $errores[] = $resultado;
+                    }
                 } catch (\Throwable $e) {
                     report($e);
                     $errores[] = "Linea {$linea}: no se pudo guardar.";
@@ -150,10 +367,54 @@ class ImportacionController extends Controller
             return back()->withErrors(['archivo' => $e->getMessage()]);
         }
 
-        BitacoraService::registrar("importacion.{$entidad}", null, ['importadas' => $importadas, 'errores' => count($errores)]);
+        BitacoraService::registrar("importacion.{$entidad}", null, ['importadas' => $importadas, 'omitidas' => $omitidas, 'errores' => count($errores)]);
+
+        $resumen = "Se importaron {$importadas} {$entidad}."
+            . ($omitidas ? " {$omitidas} ya existian." : '')
+            . ($errores ? ' ' . count($errores) . ' con error.' : '');
 
         return back()
-            ->with($importadas ? 'success' : 'error', "Se importaron {$importadas} {$entidad}." . ($errores ? ' Revisa los avisos.' : ''))
-            ->with('errores', array_slice($errores, 0, 200));
+            ->with($importadas || $omitidas ? 'success' : 'error', $resumen)
+            ->with('errores', array_slice(array_merge($errores, $avisos), 0, 300));
+    }
+
+    private static function omitida(string $mensaje): array
+    {
+        return ['tipo' => 'omitida', 'mensaje' => $mensaje];
+    }
+
+    private static function aviso(string $mensaje): array
+    {
+        return ['tipo' => 'aviso', 'mensaje' => $mensaje];
+    }
+
+    /** Acepta 2026-07-15 o 15/07/2026. */
+    private static function fecha(string $valor): ?string
+    {
+        $valor = trim($valor);
+        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y'] as $formato) {
+            $fecha = \DateTime::createFromFormat("!{$formato}", $valor);
+            if ($fecha && $fecha->format($formato) === $valor) {
+                return $fecha->format('Y-m-d');
+            }
+        }
+
+        return null;
+    }
+
+    private static function hora(string $valor): ?string
+    {
+        return preg_match('/^(\d{1,2}):(\d{2})/', trim($valor), $m) && (int) $m[1] < 24 && (int) $m[2] < 60
+            ? sprintf('%02d:%02d', $m[1], $m[2])
+            : null;
+    }
+
+    /** Busca la zona sin importar mayusculas; si no existe la da de alta. */
+    private function zona(string $nombre): Zona
+    {
+        $nombre = mb_strtolower(trim($nombre));
+
+        return Zona::whereRaw('LOWER(nombre) = ?', [$nombre])->first()
+            ?? Zona::create(['nombre' => $nombre, 'activo' => true]);
     }
 }

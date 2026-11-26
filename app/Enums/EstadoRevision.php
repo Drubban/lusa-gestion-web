@@ -8,6 +8,7 @@ enum EstadoRevision: string
     case EnProceso = 'en_proceso';
     case Resuelto = 'resuelto';
     case Cancelado = 'cancelado';
+    case NoAsignada = 'no_asignada';
 
     public function etiqueta(): string
     {
@@ -16,6 +17,7 @@ enum EstadoRevision: string
             self::EnProceso => 'En proceso',
             self::Resuelto => 'Resuelto',
             self::Cancelado => 'Cancelado',
+            self::NoAsignada => 'No asignada a sistemas',
         };
     }
 
@@ -26,6 +28,7 @@ enum EstadoRevision: string
             self::EnProceso => 'info',
             self::Resuelto => 'success',
             self::Cancelado => 'danger',
+            self::NoAsignada => 'muted',
         };
     }
 

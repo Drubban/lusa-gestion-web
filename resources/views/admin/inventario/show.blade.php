@@ -11,14 +11,27 @@
 <div class="row g-3">
     <div class="col-lg-7"><div class="card"><div class="card-body">
         <div class="card-title-sm">Articulo</div>
-        <x-dl :items="['Marca' => $inventario->marca, 'Modelo' => $inventario->modelo, 'Numero de serie' => $inventario->numero_serie, 'Cantidad' => $inventario->cantidad, 'Descripcion' => $inventario->descripcion]" />
+        <x-dl :items="[
+            'No. de inventario' => $inventario->folio_inventario,
+            'Marca' => $inventario->marca,
+            'Modelo' => $inventario->modelo,
+            'Numero de serie' => $inventario->numero_serie,
+            'IMEI' => $inventario->imei,
+            'SIM' => $inventario->sim,
+            'Telefono' => $inventario->telefono,
+            'Cantidad' => $inventario->cantidad . ' (' . $inventario->stock . ' en stock, ' . $inventario->entregado . ' entregado)',
+            'Descripcion' => $inventario->descripcion,
+        ]" />
         <hr>
         <div class="card-title-sm">Entrega</div>
         <x-dl :items="[
             'Fecha' => $inventario->fecha_entrega?->format('d/m/Y'),
-            'Recibe' => $inventario->nombre_recibe . ' (' . $inventario->clave_empleado . ')',
+            'Responsable' => trim($inventario->nombre_recibe . ($inventario->clave_empleado ? ' (' . $inventario->clave_empleado . ')' : '')),
+            'Puesto' => $inventario->puesto,
             'Departamento' => ucfirst($inventario->departamento?->nombre ?? ''),
             'Area' => $inventario->area,
+            'Sede' => $inventario->sede,
+            'Observaciones' => $inventario->observaciones,
             'Registrado por' => $inventario->creador?->nombre_visible,
         ]" />
     </div></div></div>

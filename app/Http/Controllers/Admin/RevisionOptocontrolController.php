@@ -111,7 +111,7 @@ class RevisionOptocontrolController extends Controller
             $datos['ruta'] = Unidad::with('zona')->find($datos['unidad_id'])?->zona?->nombre;
         }
         $datos['tiempo_estancia'] = null;
-        if (! empty($datos['hora_salida'])) {
+        if (! empty($datos['hora_salida']) && ! empty($datos['hora_entrada'])) {
             $entrada = Carbon::createFromFormat('H:i', $datos['hora_entrada']);
             $salida = Carbon::createFromFormat('H:i', $datos['hora_salida']);
             if ($salida->lessThan($entrada)) {

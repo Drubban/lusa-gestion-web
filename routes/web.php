@@ -32,6 +32,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel'])->group(fun
 
     Route::resource('inventario', Admin\InventarioController::class)->parameters(['inventario' => 'inventario']);
     Route::resource('ajustes', Admin\AjusteController::class)->parameters(['ajustes' => 'ajuste']);
+    Route::get('ajustes/{ajuste}/pdf', [Admin\AjusteController::class, 'pdf'])->name('ajustes.pdf');
+    Route::resource('actividades-generales', Admin\ActividadGeneralController::class)->parameters(['actividades-generales' => 'actividad']);
     Route::resource('tecnologias', Admin\TecnologiaController::class)->parameters(['tecnologias' => 'tecnologia']);
 
     Route::resource('agendamientos', Admin\AgendamientoController::class)->except('show')->parameters(['agendamientos' => 'agendamiento']);
@@ -64,6 +66,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel'])->group(fun
             Route::post('unidades', [Admin\ImportacionController::class, 'unidades'])->name('unidades');
             Route::post('operadores', [Admin\ImportacionController::class, 'operadores'])->name('operadores');
             Route::post('tecnologias', [Admin\ImportacionController::class, 'tecnologias'])->name('tecnologias');
+            Route::post('ajustes', [Admin\ImportacionController::class, 'ajustes'])->name('ajustes');
+            Route::post('revisiones', [Admin\ImportacionController::class, 'revisiones'])->name('revisiones');
+            Route::post('actividades', [Admin\ImportacionController::class, 'actividades'])->name('actividades');
+            Route::post('inventario', [Admin\ImportacionController::class, 'inventario'])->name('inventario');
             Route::get('plantilla-tecnologias', [Admin\ImportacionController::class, 'plantillaTecnologias'])->name('plantilla.tecnologias');
         });
     });

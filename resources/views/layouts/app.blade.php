@@ -8,6 +8,7 @@
             ['admin.mantenimiento.index', 'admin.mantenimiento.*', 'bi-speedometer2', 'Estado de mantenimiento'],
             ['admin.agendamientos.index', 'admin.agendamientos.*', 'bi-calendar2-check', 'Agendamientos'],
             ['admin.revisiones-optocontrol.index', 'admin.revisiones-optocontrol.*', 'bi-tools', 'Revisiones optocontrol'],
+            ['admin.actividades-generales.index', 'admin.actividades-generales.*', 'bi-journal-check', 'Actividades generales'],
         ],
         'Documentos' => [
             ['admin.documentos-mantenimiento.index', 'admin.documentos-mantenimiento.*', 'bi-file-earmark-text', 'Mantenimiento'],

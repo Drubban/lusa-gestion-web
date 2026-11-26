@@ -22,7 +22,7 @@ class AjusteRequest extends FormularioBase
     public function rules(): array
     {
         return [
-            'folio' => ['required', 'string', 'max:50', Rule::unique('ajustes')->ignore($this->route('ajuste'))],
+            'folio' => ['nullable', 'string', 'max:50', Rule::unique('ajustes')->ignore($this->route('ajuste'))],
             'fecha' => ['required', 'date'],
             'hora' => ['required', 'date_format:H:i'],
             'monto_total' => ['required', 'numeric', 'min:0', 'max:9999999999'],
@@ -30,6 +30,9 @@ class AjusteRequest extends FormularioBase
             'unidad_id' => ['required', 'integer', 'exists:unidades,id'],
             'zona_id' => ['nullable', 'integer', 'exists:zonas,id'],
             'firmado' => ['boolean'],
+            'observaciones' => ['nullable', 'string', 'max:3000'],
+            'ingeniero' => ['nullable', 'string', 'max:150'],
+            'documento_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ];
     }
 }

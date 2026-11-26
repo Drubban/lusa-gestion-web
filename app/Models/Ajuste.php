@@ -13,7 +13,10 @@ class Ajuste extends Model
 
     protected $table = 'ajustes';
 
-    protected $fillable = ['zona_id', 'fecha', 'hora', 'monto_total', 'folio', 'operador_id', 'unidad_id', 'firmado', 'created_by'];
+    protected $fillable = [
+        'zona_id', 'fecha', 'hora', 'monto_total', 'folio', 'operador_id', 'unidad_id', 'firmado',
+        'observaciones', 'ingeniero', 'archivo_origen', 'documento', 'created_by',
+    ];
 
     protected $casts = [
         'fecha' => 'date',
@@ -39,6 +42,11 @@ class Ajuste extends Model
     public function creador(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'created_by');
+    }
+
+    public function getFolioVisibleAttribute(): string
+    {
+        return $this->folio ?: 'Sin folio';
     }
 
     public function scopeFiltrar($query, array $f)

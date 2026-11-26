@@ -24,7 +24,7 @@
         <tbody>
         @forelse ($ajustes as $a)
             <tr>
-                <td class="fw-semibold"><a href="{{ route('admin.ajustes.show', $a) }}">{{ $a->folio }}</a></td>
+                <td class="fw-semibold"><a href="{{ route('admin.ajustes.show', $a) }}">{{ $a->folio_visible }}</a>@if($a->documento) <i class="bi bi-file-earmark-pdf text-danger" title="Tiene PDF"></i>@endif</td>
                 <td class="tabular">{{ $a->fecha?->format('d/m/Y') }}</td>
                 <td>{{ $a->operador?->nombre_completo }}<span class="sub">{{ $a->operador?->clave_operador }}</span></td>
                 <td>{{ $a->unidad?->numero_economico }}</td>

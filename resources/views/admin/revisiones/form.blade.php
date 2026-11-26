@@ -14,7 +14,7 @@
             </div>
             <div class="row">
                 <div class="col-md-4"><x-form.input type="date" name="fecha_reporte" label="Fecha" :value="$revision->fecha_reporte?->format('Y-m-d')" required /></div>
-                <div class="col-md-4"><x-form.input type="time" name="hora_entrada" label="Hora de entrada" :value="substr((string) $revision->hora_entrada, 0, 5)" required /></div>
+                <div class="col-md-4"><x-form.input type="time" name="hora_entrada" label="Hora de entrada" :value="substr((string) $revision->hora_entrada, 0, 5)" hint="Opcional si no se registro." /></div>
                 <div class="col-md-4"><x-form.input type="time" name="hora_salida" label="Hora de salida" :value="substr((string) $revision->hora_salida, 0, 5)" hint="La estancia se calcula sola." /></div>
             </div>
             <div class="row">

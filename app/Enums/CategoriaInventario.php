@@ -10,6 +10,9 @@ enum CategoriaInventario: string
     case RoutersSwitches = 'routers_switches';
     case Consumibles = 'consumibles';
     case Perifericos = 'perifericos';
+    case Cctv = 'cctv';
+    case Herramientas = 'herramientas';
+    case Otros = 'otros';
 
     public function etiqueta(): string
     {
@@ -19,7 +22,10 @@ enum CategoriaInventario: string
             self::Telefonia => 'Telefonia',
             self::RoutersSwitches => 'Routers / Switches',
             self::Consumibles => 'Consumibles',
-            self::Perifericos => 'Perifericos',
+            self::Perifericos => 'Perifericos y accesorios',
+            self::Cctv => 'CCTV / Camaras',
+            self::Herramientas => 'Herramientas y electrico',
+            self::Otros => 'Otros',
         };
     }
 

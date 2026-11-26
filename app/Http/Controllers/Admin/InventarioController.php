@@ -16,21 +16,23 @@ class InventarioController extends Controller
     public function index(Request $request)
     {
         $inventarios = Inventario::with('departamento')
-            ->filtrar($request->only(['categoria', 'desde', 'hasta', 'search']))
-            ->latest('fecha_entrega')->latest('id')
+            ->filtrar($request->only(['categoria', 'desde', 'hasta', 'search', 'sede', 'existencia']))
+            ->orderByDesc('folio_inventario')->latest('id')
             ->paginate(20)->withQueryString();
 
-        return view('admin.inventario.index', ['inventarios' => $inventarios, 'categorias' => CategoriaInventario::opciones()]);
+        $sedes = Inventario::query()->whereNotNull('sede')->distinct()->orderBy('sede')->pluck('sede');
+
+        return view('admin.inventario.index', ['inventarios' => $inventarios, 'categorias' => CategoriaInventario::opciones(), 'sedes' => $sedes]);
     }
 
     public function create()
     {
-        return view('admin.inventario.form', $this->datosFormulario(new Inventario(['fecha_entrega' => today(), 'cantidad' => 1])));
+        return view('admin.inventario.form', $this->datosFormulario(new Inventario(['fecha_entrega' => today(), 'cantidad' => 1, 'folio_inventario' => (Inventario::max('folio_inventario') ?? 0) + 1])));
     }
 
     public function store(InventarioRequest $request)
     {
-        $datos = $request->safe()->except('imagen');
+        $datos = $this->existencias($request->safe()->except('imagen'));
         $datos['created_by'] = $request->user()->id;
         if ($request->hasFile('imagen')) {
             $datos['imagen'] = $request->file('imagen')->store('inventario', 'public');
@@ -55,7 +57,7 @@ class InventarioController extends Controller
 
     public function update(InventarioRequest $request, Inventario $inventario)
     {
-        $datos = $request->safe()->except('imagen');
+        $datos = $this->existencias($request->safe()->except('imagen'));
         if ($request->hasFile('imagen')) {
             if ($inventario->imagen) {
                 Storage::disk('public')->delete($inventario->imagen);
@@ -77,6 +79,15 @@ class InventarioController extends Controller
         $inventario->delete();
 
         return redirect()->route('admin.inventario.index')->with('success', 'Registro eliminado.');
+    }
+
+    /** Sin desglose se asume que todo lo registrado fue entregado. */
+    private function existencias(array $datos): array
+    {
+        $datos['stock'] = (int) ($datos['stock'] ?? 0);
+        $datos['entregado'] ??= max(0, (int) $datos['cantidad'] - $datos['stock']);
+
+        return $datos;
     }
 
     private function datosFormulario(Inventario $inventario): array

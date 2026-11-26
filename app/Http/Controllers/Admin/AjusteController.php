@@ -9,6 +9,7 @@ use App\Models\Unidad;
 use App\Services\BitacoraService;
 use App\Support\Catalogos;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AjusteController extends Controller
 {
@@ -32,14 +33,15 @@ class AjusteController extends Controller
 
     public function store(AjusteRequest $request)
     {
-        $datos = $request->validated();
+        $datos = $request->safe()->except('documento_pdf');
         // Si no se indica zona se toma la de la unidad
         $datos['zona_id'] ??= Unidad::find($datos['unidad_id'])?->zona_id;
         $datos['created_by'] = $request->user()->id;
         $ajuste = Ajuste::create($datos);
+        $this->guardarPdf($request, $ajuste);
         BitacoraService::registrar('ajuste.creado', $ajuste);
 
-        return redirect()->route('admin.ajustes.show', $ajuste)->with('success', "Ajuste {$ajuste->folio} registrado.");
+        return redirect()->route('admin.ajustes.show', $ajuste)->with('success', "Ajuste {$ajuste->folio_visible} registrado.");
     }
 
     public function show(Ajuste $ajuste)
@@ -56,20 +58,46 @@ class AjusteController extends Controller
 
     public function update(AjusteRequest $request, Ajuste $ajuste)
     {
-        $datos = $request->validated();
+        $datos = $request->safe()->except('documento_pdf');
         $datos['zona_id'] ??= Unidad::find($datos['unidad_id'])?->zona_id;
         $ajuste->update($datos);
+        $this->guardarPdf($request, $ajuste);
         BitacoraService::registrar('ajuste.actualizado', $ajuste);
 
-        return redirect()->route('admin.ajustes.show', $ajuste)->with('success', "Ajuste {$ajuste->folio} actualizado.");
+        return redirect()->route('admin.ajustes.show', $ajuste)->with('success', "Ajuste {$ajuste->folio_visible} actualizado.");
     }
 
     public function destroy(Ajuste $ajuste)
     {
         BitacoraService::registrar('ajuste.eliminado', $ajuste, ['folio' => $ajuste->folio]);
+        if ($ajuste->documento) {
+            Storage::disk('local')->delete($ajuste->documento);
+        }
         $ajuste->delete();
 
         return redirect()->route('admin.ajustes.index')->with('success', 'Ajuste eliminado.');
+    }
+
+    /** Descarga el PDF firmado; el archivo vive en el disco privado, nunca en /public. */
+    public function pdf(Ajuste $ajuste)
+    {
+        abort_unless($ajuste->documento && Storage::disk('local')->exists($ajuste->documento), 404, 'Este ajuste no tiene PDF.');
+
+        return Storage::disk('local')->response($ajuste->documento, 'Ajuste ' . $ajuste->folio_visible . '.pdf', [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function guardarPdf(AjusteRequest $request, Ajuste $ajuste): void
+    {
+        if (! $request->hasFile('documento_pdf')) {
+            return;
+        }
+        if ($ajuste->documento) {
+            Storage::disk('local')->delete($ajuste->documento);
+        }
+        $ajuste->update(['documento' => $request->file('documento_pdf')->store('ajustes', 'local')]);
     }
 
     private function datosFormulario(Ajuste $ajuste): array

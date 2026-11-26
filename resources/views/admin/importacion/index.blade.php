@@ -4,6 +4,12 @@
 @section('content')
 <x-page-header title="Importar datos" subtitle="Carga masiva desde CSV (separado por coma o punto y coma, UTF-8)" />
 
+<div class="card mb-3"><div class="card-body small">
+    <strong>Orden recomendado:</strong> 1 Unidades, 2 Operadores, 3 Ajustes, 4 Revisiones optocontrol, 5 Actividades generales, 6 Inventario.
+    Puedes volver a subir el mismo archivo: los registros que ya existen se omiten (o se completan) y no se duplican.
+    Para un Excel: <em>Archivo &gt; Guardar como &gt; CSV UTF-8</em>.
+</div></div>
+
 @if ($errores = session('errores'))
     @if (count($errores))
     <div class="card mb-3"><div class="card-header">Avisos de la importacion <x-badge tone="warning">{{ count($errores) }}</x-badge></div>
@@ -14,8 +20,12 @@
 
 <div class="row g-3">
     @foreach ([
-        ['unidades', 'Unidades', 'bi-bus-front', 'numero_economico, zona', 'nombre_unidad, activo'],
-        ['operadores', 'Operadores', 'bi-person-badge', 'clave_operador, nombre_completo', 'numero_economico (asigna unidad), activo'],
+        ['unidades', '1. Unidades', 'bi-bus-front', 'numero_economico, zona', 'nombre_unidad, activo. Si la zona no existe se crea.'],
+        ['operadores', '2. Operadores', 'bi-person-badge', 'clave_operador, nombre_completo', 'numero_economico (asigna unidad), activo'],
+        ['ajustes', '3. Ajustes TELPO', 'bi-receipt', 'fecha, monto_total, numero_economico', 'folio, hora, clave_operador, operador, firmado, observaciones, ingeniero, archivo_origen. El operador se busca por clave o por nombre parecido.'],
+        ['revisiones', '4. Revisiones optocontrol', 'bi-tools', 'disp, numero_economico, fecha_reporte, problema', 'hora_entrada, hora_salida, ruta, nombre_unidad, solucion, status, tiempo_estancia, responsable'],
+        ['actividades', '5. Actividades generales', 'bi-journal-check', 'fecha, area', 'problema, solucion, status (pendiente, en_proceso, concluido), atendio'],
+        ['inventario', '6. Inventario', 'bi-box-seam', 'nombre, categoria', 'folio_inventario, descripcion, marca, modelo, numero_serie, imei, sim, telefono, cantidad, stock, entregado, departamento, area, nombre_recibe, clave_empleado, fecha_entrega, puesto, sede, observaciones'],
         ['tecnologias', 'Tecnologias', 'bi-cpu', 'numero_economico, tipo', 'nombre, activo y los campos del tipo'],
     ] as [$ruta, $titulo, $icono, $req, $opc])
         <div class="col-lg-4">
@@ -31,7 +41,7 @@
                         <a href="{{ route('admin.importar.plantilla.tecnologias') }}" class="small d-inline-block mt-2"><i class="bi bi-download me-1"></i>Descargar plantilla</a>
                     @endif
                 </div>
-                <div class="card-body border-top"><button class="btn btn-primary w-100"><i class="bi bi-upload me-1"></i>Importar {{ strtolower($titulo) }}</button></div>
+                <div class="card-body border-top"><button class="btn btn-primary w-100"><i class="bi bi-upload me-1"></i>Importar</button></div>
             </form>
         </div>
     @endforeach

@@ -43,3 +43,5 @@ Thumbs.db
 *.log
 .idea/
 .vscode/
+# Datos reales para importacion masiva (no versionar)
+/importacion_lusa
