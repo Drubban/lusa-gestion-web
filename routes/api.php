@@ -47,5 +47,10 @@ Route::middleware(['json', 'firma.app'])->group(function () {
         Route::patch('revisiones/{revision}', [Api\RevisionController::class, 'update']);
 
         Route::get('inventario', [Api\InventarioController::class, 'index']);
+
+        Route::get('rondines', [Api\RondinController::class, 'index']);
+        Route::get('rondines/catalogos', [Api\RondinController::class, 'catalogos']);
+        Route::get('rondines/pdf', [Api\RondinController::class, 'pdf']);
+        Route::post('rondines', [Api\RondinController::class, 'store']);
     });
 });

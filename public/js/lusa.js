@@ -122,6 +122,41 @@
     window.addEventListener('resize', () => { if (!trazado) ajustar(); });
   });
 
+  // Rondines: "sin bateria" desactiva los equipos; aviso si la unidad ya se reviso; vista previa de la foto
+  document.querySelectorAll('[data-rondin-form]').forEach((form) => {
+    const sinBateria = form.querySelector('[data-sin-bateria]');
+    const equipos = form.querySelector('[data-equipos]');
+    const aplicarBateria = () => {
+      const activo = sinBateria?.checked;
+      equipos?.classList.toggle('deshabilitado', !!activo);
+      equipos?.querySelectorAll('input[type="radio"]').forEach((r) => { r.disabled = !!activo; });
+    };
+    sinBateria?.addEventListener('change', aplicarBateria);
+    aplicarBateria();
+
+    const unidad = form.querySelector('select[name="unidad_id"]');
+    const aviso = form.querySelector('[data-aviso-revisada]');
+    if (unidad && aviso) {
+      const revisadas = JSON.parse(unidad.dataset.revisadas || '[]');
+      const actual = unidad.dataset.actual || '';
+      const revisar = () => aviso.classList.toggle('d-none', !(unidad.value && unidad.value !== actual && revisadas.includes(unidad.value)));
+      unidad.addEventListener('change', revisar);
+      revisar();
+    }
+
+    const input = form.querySelector('[data-foto-input]');
+    const preview = form.querySelector('[data-foto-preview]');
+    input?.addEventListener('change', () => {
+      const archivo = input.files && input.files[0];
+      if (!preview) return;
+      if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+      if (!archivo) { preview.classList.add('d-none'); return; }
+      preview.dataset.url = URL.createObjectURL(archivo);
+      preview.src = preview.dataset.url;
+      preview.classList.remove('d-none');
+    });
+  });
+
   // Codigos QR: <div data-qr="TOKEN"> se dibuja como SVG (libreria qrcode-generator)
   document.querySelectorAll('[data-qr]').forEach((caja) => {
     if (typeof window.qrcode !== 'function') {

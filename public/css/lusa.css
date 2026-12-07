@@ -205,3 +205,38 @@ a.card:hover { border-color: #c9d3e1; }
 .qr-etiqueta { border: 1px dashed #c3cad6; border-radius: 8px; padding: 10px 8px 12px; text-align: center; break-inside: avoid; }
 .qr-etiqueta .qr-render { max-width: 150px; margin: 6px auto; }
 @media print { @page { margin: 10mm; } body { background: #fff; } .qr-hoja { padding: 0; } }
+
+/* ==========================================================================
+   Checklist de rondines nocturnos
+   ========================================================================== */
+.rondin-mini { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.rondin-preview { max-width: 240px; max-height: 180px; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.sin-bateria { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; padding: .8rem 1rem; border: 1px dashed var(--line); border-radius: var(--radius-sm); cursor: pointer; margin-bottom: 1rem; }
+.sin-bateria input { width: 1.15rem; height: 1.15rem; accent-color: var(--ink); }
+.sin-bateria span { font-weight: 600; }
+.sin-bateria small { color: var(--muted); flex-basis: 100%; padding-left: 1.75rem; }
+.sin-bateria:has(input:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sin-bateria:has(input:checked) small { color: #c3cad6; }
+.equipo-rondin { margin-bottom: 1rem; }
+.equipo-rondin:last-child { margin-bottom: 0; }
+.equipo-rondin legend { font-size: .9rem; font-weight: 700; margin-bottom: .45rem; float: none; }
+.estado-opciones { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: .5rem; }
+.estado-opcion { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 48px; padding: .5rem .6rem; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-2); font-weight: 600; font-size: .85rem; cursor: pointer; user-select: none; text-align: center; }
+.estado-opcion input { position: absolute; opacity: 0; pointer-events: none; }
+.estado-opcion i { font-size: 1.05rem; }
+.estado-opcion.estado-secundario { font-weight: 500; font-size: .78rem; color: var(--muted); }
+.estado-opcion:has(input:focus-visible) { outline: 2px solid var(--lusa-blue); outline-offset: 2px; }
+.estado-opcion.tone-success:has(input:checked) { background: var(--lusa-green); border-color: var(--lusa-green); color: #fff; }
+.estado-opcion.tone-danger:has(input:checked) { background: var(--lusa-red); border-color: var(--lusa-red); color: #fff; }
+.estado-opcion.tone-warning:has(input:checked) { background: var(--lusa-gold); border-color: var(--lusa-gold); color: #3b2a00; }
+.estado-opcion.tone-muted:has(input:checked) { background: var(--ink-2); border-color: var(--ink-2); color: #fff; }
+[data-equipos].deshabilitado { opacity: .35; pointer-events: none; }
+@media (max-width: 575.98px) {
+  .estado-opciones { grid-template-columns: repeat(3, 1fr); }
+  .estado-opcion.estado-secundario { grid-column: 1 / -1; min-height: 36px; }
+}
+.reporte-rondin .narrativa { font-size: 1rem; line-height: 1.6; }
+.resumen-rondin { border-collapse: collapse; min-width: 420px; margin-top: .5rem; font-size: .85rem; }
+.resumen-rondin th, .resumen-rondin td { border: 1px solid var(--line); padding: .4rem .7rem; text-align: center; }
+.resumen-rondin th { background: #fafbfd; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; }
+.resumen-rondin td:first-child, .resumen-rondin th:first-child { text-align: left; }

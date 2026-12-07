@@ -37,7 +37,8 @@ class RevisionController extends Controller
         abort_unless($request->user()->tokenCan('revisiones:escribir'), 403);
         $datos = $request->validated();
         $datos['ruta'] ??= Unidad::with('zona')->find($datos['unidad_id'])?->zona?->nombre;
-        $datos['tiempo_estancia'] = $this->horas($datos['hora_entrada'], $datos['hora_salida'] ?? null);
+        // La hora de entrada es opcional desde la importacion masiva
+        $datos['tiempo_estancia'] = $this->horas($datos['hora_entrada'] ?? null, $datos['hora_salida'] ?? null);
         $revision = RevisionOptocontrol::create($datos + ['created_by' => $request->user()->id]);
         BitacoraService::registrar('revision.creada', $revision);
 

@@ -7,6 +7,7 @@
             ['admin.movimientos.index', 'admin.movimientos.*', 'bi-arrow-left-right', 'Entradas y salidas'],
             ['admin.mantenimiento.index', 'admin.mantenimiento.*', 'bi-speedometer2', 'Estado de mantenimiento'],
             ['admin.agendamientos.index', 'admin.agendamientos.*', 'bi-calendar2-check', 'Agendamientos'],
+            ['admin.rondines.index', 'admin.rondines.*', 'bi-moon-stars', 'Rondines nocturnos'],
             ['admin.revisiones-optocontrol.index', 'admin.revisiones-optocontrol.*', 'bi-tools', 'Revisiones optocontrol'],
             ['admin.actividades-generales.index', 'admin.actividades-generales.*', 'bi-journal-check', 'Actividades generales'],
         ],

@@ -50,6 +50,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel'])->group(fun
     Route::get('revisiones-optocontrol/dashboard', [Admin\RevisionOptocontrolController::class, 'dashboard'])->name('revisiones-optocontrol.dashboard');
     Route::resource('revisiones-optocontrol', Admin\RevisionOptocontrolController::class)->parameters(['revisiones-optocontrol' => 'revision']);
 
+    // Checklist de rondines nocturnos (las rutas fijas van antes del resource)
+    Route::get('rondines/reporte', [Admin\ChecklistRondinController::class, 'reporte'])->name('rondines.reporte');
+    Route::get('rondines/reporte/pdf', [Admin\ChecklistRondinController::class, 'pdf'])->name('rondines.pdf');
+    Route::get('rondines/{rondin}/foto', [Admin\ChecklistRondinController::class, 'foto'])->name('rondines.foto');
+    Route::resource('rondines', Admin\ChecklistRondinController::class)->parameters(['rondines' => 'rondin']);
+
     Route::prefix('qr')->name('qr.')->group(function () {
         Route::get('/', [Admin\QRController::class, 'index'])->name('index');
         Route::get('imprimir', [Admin\QRController::class, 'imprimir'])->name('imprimir');

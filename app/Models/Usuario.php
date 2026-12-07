@@ -80,7 +80,7 @@ class Usuario extends Authenticatable
      */
     public function habilidadesApp(): array
     {
-        $habilidades = ['catalogos:leer', 'movimientos:escribir', 'agendamientos:leer', 'revisiones:escribir', 'inventario:leer'];
+        $habilidades = ['catalogos:leer', 'movimientos:escribir', 'agendamientos:leer', 'revisiones:escribir', 'inventario:leer', 'rondines:escribir'];
         if ($this->puede_generar_documentos || $this->rol !== RolUsuario::Departamento) {
             $habilidades[] = 'documentos:escribir';
         }
