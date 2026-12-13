@@ -17,7 +17,7 @@ class InventarioController extends Controller
 
         return InventarioResource::collection(
             Inventario::with('departamento')
-                ->filtrar($request->only(['categoria', 'search', 'sede', 'existencia']))
+                ->filtrar($request->only(['categoria', 'search', 'sede', 'existencia', 'estado']))
                 ->orderByDesc('folio_inventario')->latest('id')
                 ->paginate(30),
         )->additional(['categorias' => CategoriaInventario::opciones()]);

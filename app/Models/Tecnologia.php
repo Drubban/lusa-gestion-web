@@ -19,10 +19,14 @@ class Tecnologia extends Model
 
     protected $table = 'tecnologias';
 
-    protected $fillable = ['unidad_id', 'tipo', 'nombre', 'activo', 'created_by'];
+    protected $fillable = [
+        'unidad_id', 'tipo', 'nombre', 'activo', 'created_by',
+        'codigo', 'numero_serie', 'modelo', 'fecha_instalacion', 'ubicacion', 'observaciones',
+    ];
 
     protected $casts = [
         'activo' => 'boolean',
+        'fecha_instalacion' => 'date',
         'tipo' => TipoTecnologia::class,
     ];
 
@@ -56,6 +60,17 @@ class Tecnologia extends Model
         return $this->hasOne(Mdvr::class);
     }
 
+    public function radio(): HasOne
+    {
+        return $this->hasOne(Radio::class);
+    }
+
+    /** Donde esta el equipo: la unidad si esta instalado, si no la ubicacion capturada. */
+    public function getUbicacionVisibleAttribute(): string
+    {
+        return $this->unidad?->numero_economico ?? ($this->ubicacion ?: 'Sin asignar');
+    }
+
     /** Registro del subtipo correspondiente (Barra, Telpo, Gps o Mdvr). */
     public function detalle(): ?Model
     {
@@ -81,6 +96,15 @@ class Tecnologia extends Model
         return $query
             ->when($f['tipo'] ?? null, fn ($q, $v) => $q->where('tipo', $v))
             ->when($f['unidad_id'] ?? null, fn ($q, $v) => $q->where('unidad_id', $v))
-            ->when($f['search'] ?? null, fn ($q, $t) => $q->whereHas('unidad', fn ($u) => $u->buscar($t)));
+            ->when(($f['asignacion'] ?? null) === 'sin_unidad', fn ($q) => $q->whereNull('unidad_id'))
+            ->when(($f['asignacion'] ?? null) === 'en_unidad', fn ($q) => $q->whereNotNull('unidad_id'))
+            ->when(isset($f['activo']) && $f['activo'] !== '', fn ($q) => $q->where('activo', (bool) $f['activo']))
+            ->when($f['search'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w
+                ->whereHas('unidad', fn ($u) => $u->buscar($t))
+                ->orWhere('codigo', 'ILIKE', "%{$t}%")
+                ->orWhere('numero_serie', 'ILIKE', "%{$t}%")
+                ->orWhere('ubicacion', 'ILIKE', "%{$t}%")
+                ->orWhereHas('telpo', fn ($d) => $d->where('imei_telpo', 'ILIKE', "%{$t}%")->orWhere('telefono', 'ILIKE', "%{$t}%"))
+                ->orWhereHas('gps', fn ($d) => $d->where('imei_gps', 'ILIKE', "%{$t}%")->orWhere('telefono', 'ILIKE', "%{$t}%"))));
     }
 }

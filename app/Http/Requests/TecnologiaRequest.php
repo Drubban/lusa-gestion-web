@@ -22,11 +22,18 @@ class TecnologiaRequest extends FormularioBase
     {
         $tecnologia = $this->route('tecnologia');
         $reglas = [
-            'unidad_id' => ['required', 'integer', 'exists:unidades,id'],
-            'tipo' => [
+            // Sin unidad = equipo en almacen, devuelto o fuera de una unidad (se indica la ubicacion)
+            'unidad_id' => ['nullable', 'integer', 'exists:unidades,id'],
+            'tipo' => array_filter([
                 'required', Rule::enum(TipoTecnologia::class),
-                Rule::unique('tecnologias')->where('unidad_id', $this->input('unidad_id'))->ignore($tecnologia),
-            ],
+                $this->filled('unidad_id') ? Rule::unique('tecnologias')->where('unidad_id', $this->input('unidad_id'))->ignore($tecnologia) : null,
+            ]),
+            'codigo' => ['nullable', 'string', 'max:20', Rule::unique('tecnologias')->where('tipo', $this->input('tipo'))->ignore($tecnologia)],
+            'numero_serie' => ['nullable', 'string', 'max:100'],
+            'modelo' => ['nullable', 'string', 'max:100'],
+            'fecha_instalacion' => ['nullable', 'date'],
+            'ubicacion' => ['nullable', 'string', 'max:150'],
+            'observaciones' => ['nullable', 'string', 'max:3000'],
             'nombre' => ['nullable', 'string', 'max:100'],
             'activo' => ['boolean'],
             'detalle' => ['nullable', 'array'],
@@ -42,7 +49,10 @@ class TecnologiaRequest extends FormularioBase
 
     public function messages(): array
     {
-        return ['tipo.unique' => 'La unidad ya tiene registrada esa tecnologia.'];
+        return [
+            'tipo.unique' => 'La unidad ya tiene registrada esa tecnologia. Retira la anterior (quitale la unidad) antes de asignar otra.',
+            'codigo.unique' => 'Ya existe un equipo de ese tipo con ese codigo.',
+        ];
     }
 
     /** Solo los campos del subtipo elegido. */

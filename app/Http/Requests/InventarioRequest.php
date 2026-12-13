@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\CategoriaInventario;
+use App\Enums\EstadoInventario;
 use App\Models\Departamento;
 use Illuminate\Validation\Rule;
 
@@ -35,7 +36,8 @@ class InventarioRequest extends FormularioBase
             'marca' => ['nullable', 'string', 'max:100'],
             'modelo' => [Rule::requiredIf($esEquipo), 'nullable', 'string', 'max:100'],
             // El numero de serie solo es unico entre equipos (los consumibles repiten modelo/lote)
-            'numero_serie' => array_filter([Rule::requiredIf($esEquipo), 'nullable', 'string', 'max:100',
+            // En celulares/TPV el IMEI identifica al equipo, por eso basta serie o IMEI
+            'numero_serie' => array_filter([Rule::requiredIf($esEquipo && ! $this->filled('imei')), 'nullable', 'string', 'max:100',
                 $esEquipo ? Rule::unique('inventario')->ignore($this->route('inventario'))->where(fn ($q) => $q->whereIn('categoria', CategoriaInventario::valoresEquipo())) : null]),
             'imei' => ['nullable', 'string', 'max:100'],
             'sim' => ['nullable', 'string', 'max:100'],
@@ -44,6 +46,11 @@ class InventarioRequest extends FormularioBase
             'stock' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'entregado' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'observaciones' => ['nullable', 'string', 'max:3000'],
+            'clave_inventario' => ['nullable', 'string', 'max:30', Rule::unique('inventario')->ignore($this->route('inventario'))],
+            'estado' => ['required', Rule::enum(EstadoInventario::class)],
+            'unidad_medida' => ['nullable', 'string', 'max:15'],
+            'ubicacion' => ['nullable', 'string', 'max:150'],
+            'mac' => ['nullable', 'string', 'max:50'],
             'descripcion' => ['nullable', 'string', 'max:2000'],
             'imagen' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ];

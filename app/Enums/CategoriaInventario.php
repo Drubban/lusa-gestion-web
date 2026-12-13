@@ -11,6 +11,7 @@ enum CategoriaInventario: string
     case Consumibles = 'consumibles';
     case Perifericos = 'perifericos';
     case Cctv = 'cctv';
+    case EquipoUnidades = 'equipo_unidades';
     case Herramientas = 'herramientas';
     case Otros = 'otros';
 
@@ -24,6 +25,7 @@ enum CategoriaInventario: string
             self::Consumibles => 'Consumibles',
             self::Perifericos => 'Perifericos y accesorios',
             self::Cctv => 'CCTV / Camaras',
+            self::EquipoUnidades => 'Equipo de unidades (GPS, barras, MDVR)',
             self::Herramientas => 'Herramientas y electrico',
             self::Otros => 'Otros',
         };

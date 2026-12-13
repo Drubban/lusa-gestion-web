@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CategoriaInventario;
+use App\Enums\EstadoInventario;
 use App\Models\Concerns\HasHashid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ class Inventario extends Model
         'categoria', 'nombre', 'marca', 'modelo', 'numero_serie', 'cantidad',
         'descripcion', 'imagen', 'created_by',
         'folio_inventario', 'imei', 'sim', 'telefono', 'stock', 'entregado', 'puesto', 'sede', 'observaciones',
+        'clave_inventario', 'estado', 'unidad_medida', 'ubicacion', 'mac',
     ];
 
     protected $casts = [
@@ -28,6 +30,7 @@ class Inventario extends Model
         'stock' => 'integer',
         'entregado' => 'integer',
         'categoria' => CategoriaInventario::class,
+        'estado' => EstadoInventario::class,
     ];
 
     public function departamento(): BelongsTo
@@ -50,6 +53,9 @@ class Inventario extends Model
         return $query
             ->when($filtros['categoria'] ?? null, fn ($q, $v) => $q->where('categoria', $v))
             ->when($filtros['sede'] ?? null, fn ($q, $v) => $q->where('sede', $v))
+            // Sin filtro de estado no se mezclan bajas y desechos con el equipo disponible; "todos" muestra todo
+            ->when(EstadoInventario::tryFrom((string) ($filtros['estado'] ?? '')), fn ($q, $v) => $q->where('estado', $v->value))
+            ->when(empty($filtros['estado']), fn ($q) => $q->whereNotIn('estado', ['baja', 'desecho']))
             ->when(($filtros['existencia'] ?? null) === 'con_stock', fn ($q) => $q->where('stock', '>', 0))
             ->when(($filtros['desde'] ?? null) && ($filtros['hasta'] ?? null), fn ($q) => $q->whereBetween('fecha_entrega', [$filtros['desde'], $filtros['hasta']]))
             ->when($filtros['search'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w
@@ -60,6 +66,9 @@ class Inventario extends Model
                 ->orWhere('area', 'ILIKE', "%{$t}%")
                 ->orWhere('imei', 'ILIKE', "%{$t}%")
                 ->orWhere('telefono', 'ILIKE', "%{$t}%")
-                ->orWhere('puesto', 'ILIKE', "%{$t}%")));
+                ->orWhere('puesto', 'ILIKE', "%{$t}%")
+                ->orWhere('clave_inventario', 'ILIKE', "%{$t}%")
+                ->orWhere('ubicacion', 'ILIKE', "%{$t}%")
+                ->orWhere('mac', 'ILIKE', "%{$t}%")));
     }
 }

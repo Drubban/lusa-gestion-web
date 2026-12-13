@@ -5,7 +5,7 @@
 <x-page-header title="Importar datos" subtitle="Carga masiva desde CSV (separado por coma o punto y coma, UTF-8)" />
 
 <div class="card mb-3"><div class="card-body small">
-    <strong>Orden recomendado:</strong> 1 Unidades, 2 Operadores, 3 Ajustes, 4 Revisiones optocontrol, 5 Actividades generales, 6 Inventario.
+    <strong>Orden recomendado:</strong> 1 Unidades, 2 Operadores, 3 Ajustes, 4 Revisiones optocontrol, 5 Actividades generales, 6 Inventario, 7 Tecnologias.
     Puedes volver a subir el mismo archivo: los registros que ya existen se omiten (o se completan) y no se duplican.
     Para un Excel: <em>Archivo &gt; Guardar como &gt; CSV UTF-8</em>.
 </div></div>
@@ -25,8 +25,8 @@
         ['ajustes', '3. Ajustes TELPO', 'bi-receipt', 'fecha, monto_total, numero_economico', 'folio, hora, clave_operador, operador, firmado, observaciones, ingeniero, archivo_origen. El operador se busca por clave o por nombre parecido.'],
         ['revisiones', '4. Revisiones optocontrol', 'bi-tools', 'disp, numero_economico, fecha_reporte, problema', 'hora_entrada, hora_salida, ruta, nombre_unidad, solucion, status, tiempo_estancia, responsable'],
         ['actividades', '5. Actividades generales', 'bi-journal-check', 'fecha, area', 'problema, solucion, status (pendiente, en_proceso, concluido), atendio'],
-        ['inventario', '6. Inventario', 'bi-box-seam', 'nombre, categoria', 'folio_inventario, descripcion, marca, modelo, numero_serie, imei, sim, telefono, cantidad, stock, entregado, departamento, area, nombre_recibe, clave_empleado, fecha_entrega, puesto, sede, observaciones'],
-        ['tecnologias', 'Tecnologias', 'bi-cpu', 'numero_economico, tipo', 'nombre, activo y los campos del tipo'],
+        ['inventario', '6. Inventario', 'bi-box-seam', 'nombre, categoria', 'clave_inventario, estado (activo, usado, danado, baja, desecho), unidad_medida, ubicacion, mac, folio_inventario, descripcion, marca, modelo, numero_serie, imei, sim, telefono, cantidad, stock, entregado, departamento, area, nombre_recibe, clave_empleado, fecha_entrega, puesto, sede, observaciones'],
+        ['tecnologias', '7. Tecnologias (Telpos, GPS, radios)', 'bi-cpu', 'tipo', 'codigo, numero_economico (vacio = sin unidad), ubicacion, numero_serie, modelo, fecha_instalacion, activo, observaciones y los campos del tipo. Se actualiza por codigo o IMEI.'],
     ] as [$ruta, $titulo, $icono, $req, $opc])
         <div class="col-lg-4">
             <form method="POST" action="{{ route('admin.importar.' . $ruta) }}" enctype="multipart/form-data" class="card h-100">

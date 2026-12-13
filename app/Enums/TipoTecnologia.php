@@ -8,6 +8,7 @@ enum TipoTecnologia: string
     case Telpo = 'telpo';
     case Gps = 'gps';
     case Mdvr = 'mdvr';
+    case Radio = 'radio';
 
     public function etiqueta(): string
     {
@@ -16,6 +17,7 @@ enum TipoTecnologia: string
             self::Telpo => 'Telpo',
             self::Gps => 'GPS',
             self::Mdvr => 'MDVR',
+            self::Radio => 'Radio',
         };
     }
 
@@ -27,6 +29,7 @@ enum TipoTecnologia: string
             self::Telpo => ['telpo' => 'Telpo', 'imei_telpo' => 'IMEI Telpo', 'imei_antes' => 'IMEI anterior', 'v_apk' => 'Version APK', 'telefono' => 'Telefono', 'plan' => 'Plan', 'costo_plan' => 'Costo del plan'],
             self::Gps => ['imei_gps' => 'IMEI GPS', 'telefono' => 'Telefono', 'plan' => 'Plan'],
             self::Mdvr => ['dvr' => 'DVR', 'modelo' => 'Modelo', 'camaras' => 'Camaras', 'memoria' => 'Memoria'],
+            self::Radio => ['imei_radio' => 'IMEI / codigo', 'telefono' => 'Telefono'],
         };
     }
 

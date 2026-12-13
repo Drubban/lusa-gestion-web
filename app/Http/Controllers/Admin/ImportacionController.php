@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\CategoriaInventario;
+use App\Enums\EstadoInventario;
 use App\Enums\DispositivoRevision;
 use App\Enums\EstadoActividad;
 use App\Enums\EstadoRevision;
@@ -20,6 +21,7 @@ use App\Models\Unidad;
 use App\Models\Zona;
 use App\Services\AsignacionService;
 use App\Services\BitacoraService;
+use App\Services\RegistroTecnologiaService;
 use App\Services\ResolutorOperador;
 use App\Support\LectorCsv;
 use Carbon\Carbon;
@@ -92,35 +94,48 @@ class ImportacionController extends Controller
         }, 'operadores');
     }
 
+    /**
+     * Registro de equipos (Telpos, GPS, radios...). Se actualiza por codigo o IMEI;
+     * la unidad es opcional (equipo en almacen, devuelto o fuera de unidad).
+     */
     public function tecnologias(ImportarCsvRequest $request)
     {
-        return $this->procesar($request, ['numero_economico', 'tipo'], function (array $fila, int $linea) use ($request) {
-            $unidad = Unidad::where('numero_economico', $fila['numero_economico'])->first();
-            if (! $unidad) {
-                return "Linea {$linea}: unidad '{$fila['numero_economico']}' no encontrada.";
-            }
+        $service = new RegistroTecnologiaService();
+
+        return $this->procesar($request, ['tipo'], function (array $fila, int $linea) use ($request, $service) {
             $tipo = TipoTecnologia::tryFrom(mb_strtolower($fila['tipo']));
             if (! $tipo) {
                 return "Linea {$linea}: tipo '{$fila['tipo']}' invalido.";
             }
-            if (Tecnologia::where('unidad_id', $unidad->id)->where('tipo', $tipo->value)->exists()) {
-                return "Linea {$linea}: la unidad ya tiene {$tipo->etiqueta()}.";
+            $unidad = null;
+            if (($fila['numero_economico'] ?? '') !== '') {
+                $unidad = Unidad::where('numero_economico', $fila['numero_economico'])->first();
+                if (! $unidad) {
+                    return "Linea {$linea}: la unidad '{$fila['numero_economico']}' no existe (importa primero las unidades).";
+                }
             }
-            $tecnologia = Tecnologia::create([
-                'unidad_id' => $unidad->id,
-                'tipo' => $tipo,
-                'nombre' => $fila['nombre'] ?? null ?: null,
-                'activo' => LectorCsv::booleano($fila['activo'] ?? null),
-                'created_by' => $request->user()->id,
-            ]);
+            $texto = fn (string $campo, int $max) => mb_substr($fila[$campo] ?? '', 0, $max) ?: null;
             $detalle = [];
             foreach (array_keys($tipo->campos()) as $campo) {
-                $valor = $fila[$campo] ?? '';
-                $detalle[$campo] = $valor === '' ? null : $valor;
+                $detalle[$campo] = $texto($campo, 100);
             }
-            $tecnologia->{$tipo->relacion()}()->create($detalle);
+            [$registro, $creado] = $service->registrar($tipo, $unidad, [
+                'codigo' => $texto('codigo', 20),
+                'numero_serie' => $texto('numero_serie', 100),
+                'modelo' => $texto('modelo', 100),
+                'fecha_instalacion' => self::fecha($fila['fecha_instalacion'] ?? ''),
+                'ubicacion' => $texto('ubicacion', 150),
+                'observaciones' => $texto('observaciones', 3000),
+                'nombre' => $texto('nombre', 100),
+                'activo' => LectorCsv::booleano($fila['activo'] ?? null),
+            ], $detalle, $request->user()->id);
 
-            return null;
+            $etiqueta = trim($tipo->etiqueta() . ' ' . ($registro->codigo ?? ''));
+            if ($service->avisos) {
+                return self::aviso("Linea {$linea} ({$etiqueta}): " . implode('; ', $service->avisos) . '.');
+            }
+
+            return $creado ? null : self::omitida("Linea {$linea}: {$etiqueta} ya existia, se actualizo.");
         }, 'tecnologias');
     }
 
@@ -300,14 +315,22 @@ class ImportacionController extends Controller
                 'puesto' => $texto('puesto', 100),
                 'sede' => $texto('sede', 100),
                 'observaciones' => $texto('observaciones', 3000),
+                'estado' => EstadoInventario::tryFrom(mb_strtolower($fila['estado'] ?? '')) ?? EstadoInventario::Activo,
+                'unidad_medida' => $texto('unidad_medida', 15),
+                'ubicacion' => $texto('ubicacion', 150),
+                'mac' => $texto('mac', 50),
             ];
             $folio = ctype_digit($fila['folio_inventario'] ?? '') ? (int) $fila['folio_inventario'] : null;
-            if ($folio && ($existente = Inventario::where('folio_inventario', $folio)->first())) {
-                $existente->update($datos);
+            $clave = $texto('clave_inventario', 30);
+            // La clave (ALM-0001, TPV-14...) identifica el renglon; el folio queda para lo importado antes
+            $existente = ($clave ? Inventario::where('clave_inventario', $clave)->first() : null)
+                ?? ($folio ? Inventario::where('folio_inventario', $folio)->first() : null);
+            if ($existente) {
+                $existente->update($datos + ['clave_inventario' => $clave ?? $existente->clave_inventario]);
 
-                return self::omitida("Linea {$linea}: folio de inventario {$folio} actualizado.");
+                return self::omitida("Linea {$linea}: " . ($clave ?? "folio {$folio}") . ' actualizado.');
             }
-            Inventario::create($datos + ['folio_inventario' => $folio, 'created_by' => $request->user()->id]);
+            Inventario::create($datos + ['folio_inventario' => $folio, 'clave_inventario' => $clave, 'created_by' => $request->user()->id]);
 
             return null;
         }, 'registros de inventario');
@@ -315,7 +338,7 @@ class ImportacionController extends Controller
 
     public function plantillaTecnologias()
     {
-        $columnas = ['numero_economico', 'tipo', 'nombre', 'activo'];
+        $columnas = ['codigo', 'tipo', 'numero_economico', 'ubicacion', 'numero_serie', 'modelo', 'fecha_instalacion', 'activo', 'observaciones', 'nombre'];
         foreach (TipoTecnologia::cases() as $tipo) {
             $columnas = array_merge($columnas, array_keys($tipo->campos()));
         }
@@ -326,7 +349,7 @@ class ImportacionController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, $columnas);
             fputcsv($out, array_map(fn ($c) => match ($c) {
-                'numero_economico' => '405', 'tipo' => 'gps', 'activo' => '1', 'imei_gps' => '860000000000000', default => '',
+                'codigo' => 'A-01', 'numero_economico' => '405', 'tipo' => 'gps', 'activo' => '1', 'imei_gps' => '860000000000000', 'fecha_instalacion' => '2026-12-01', default => '',
             }, $columnas));
             fclose($out);
         }, 'plantilla_tecnologias.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

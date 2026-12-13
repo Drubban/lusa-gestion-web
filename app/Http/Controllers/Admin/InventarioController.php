@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\CategoriaInventario;
+use App\Enums\EstadoInventario;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\InventarioRequest;
 use App\Models\Inventario;
@@ -16,18 +17,23 @@ class InventarioController extends Controller
     public function index(Request $request)
     {
         $inventarios = Inventario::with('departamento')
-            ->filtrar($request->only(['categoria', 'desde', 'hasta', 'search', 'sede', 'existencia']))
+            ->filtrar($request->only(['categoria', 'desde', 'hasta', 'search', 'sede', 'existencia', 'estado']))
             ->orderByDesc('folio_inventario')->latest('id')
             ->paginate(20)->withQueryString();
 
         $sedes = Inventario::query()->whereNotNull('sede')->distinct()->orderBy('sede')->pluck('sede');
 
-        return view('admin.inventario.index', ['inventarios' => $inventarios, 'categorias' => CategoriaInventario::opciones(), 'sedes' => $sedes]);
+        return view('admin.inventario.index', [
+            'inventarios' => $inventarios,
+            'categorias' => CategoriaInventario::opciones(),
+            'sedes' => $sedes,
+            'estados' => EstadoInventario::opciones() + ['todos' => 'Todos (incluye bajas y desechos)'],
+        ]);
     }
 
     public function create()
     {
-        return view('admin.inventario.form', $this->datosFormulario(new Inventario(['fecha_entrega' => today(), 'cantidad' => 1, 'folio_inventario' => (Inventario::max('folio_inventario') ?? 0) + 1])));
+        return view('admin.inventario.form', $this->datosFormulario(new Inventario(['fecha_entrega' => today(), 'cantidad' => 1, 'estado' => EstadoInventario::Activo, 'folio_inventario' => (Inventario::max('folio_inventario') ?? 0) + 1])));
     }
 
     public function store(InventarioRequest $request)
@@ -97,6 +103,7 @@ class InventarioController extends Controller
             'departamentos' => Catalogos::departamentos(),
             'categorias' => CategoriaInventario::opciones(),
             'categoriasEquipo' => CategoriaInventario::valoresEquipo(),
+            'estados' => EstadoInventario::opciones(),
         ];
     }
 }

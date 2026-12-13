@@ -16,13 +16,13 @@ class TecnologiaController extends Controller
 {
     public function index(Request $request)
     {
-        $filtros = $request->only(['tipo', 'search']);
+        $filtros = $request->only(['tipo', 'search', 'asignacion', 'activo']);
         $filtros['unidad_id'] = Unidad::decodeHashid($request->unidad);
 
-        $tecnologias = Tecnologia::with(['unidad', 'barras', 'telpo', 'gps', 'mdvr'])
+        $tecnologias = Tecnologia::with(['unidad', 'barras', 'telpo', 'gps', 'mdvr', 'radio'])
             ->filtrar($filtros)
-            ->latest()
-            ->paginate(20)->withQueryString();
+            ->orderBy('tipo')->orderByRaw('codigo IS NULL, codigo')->latest('id')
+            ->paginate(25)->withQueryString();
 
         $conteo = Tecnologia::selectRaw('tipo, COUNT(*) as total')->groupBy('tipo')->pluck('total', 'tipo');
 

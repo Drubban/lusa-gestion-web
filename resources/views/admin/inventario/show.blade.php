@@ -12,14 +12,17 @@
     <div class="col-lg-7"><div class="card"><div class="card-body">
         <div class="card-title-sm">Articulo</div>
         <x-dl :items="[
+            'Clave' => $inventario->clave_inventario,
             'No. de inventario' => $inventario->folio_inventario,
+            'Estado' => $inventario->estado?->etiqueta(),
             'Marca' => $inventario->marca,
             'Modelo' => $inventario->modelo,
             'Numero de serie' => $inventario->numero_serie,
             'IMEI' => $inventario->imei,
             'SIM' => $inventario->sim,
             'Telefono' => $inventario->telefono,
-            'Cantidad' => $inventario->cantidad . ' (' . $inventario->stock . ' en stock, ' . $inventario->entregado . ' entregado)',
+            'MAC' => $inventario->mac,
+            'Cantidad' => $inventario->cantidad . ' ' . ($inventario->unidad_medida ?? '') . ' (' . $inventario->stock . ' en stock, ' . $inventario->entregado . ' entregado)',
             'Descripcion' => $inventario->descripcion,
         ]" />
         <hr>
@@ -31,6 +34,7 @@
             'Departamento' => ucfirst($inventario->departamento?->nombre ?? ''),
             'Area' => $inventario->area,
             'Sede' => $inventario->sede,
+            'Ubicacion fisica' => $inventario->ubicacion,
             'Observaciones' => $inventario->observaciones,
             'Registrado por' => $inventario->creador?->nombre_visible,
         ]" />
