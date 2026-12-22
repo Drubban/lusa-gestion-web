@@ -3,7 +3,7 @@
 
 @section('content')
 <x-page-header title="Ajustes" subtitle="Ajustes de recaudo por operador y unidad">
-    <x-slot:actions><a href="{{ route('admin.ajustes.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo ajuste</a></x-slot:actions>
+    <x-slot:actions><a href="{{ route('admin.ajustes.tablero') }}" class="btn btn-light"><i class="bi bi-bar-chart-line me-1"></i>Tablero</a><a href="{{ route('admin.ajustes.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo ajuste</a></x-slot:actions>
 </x-page-header>
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-lg-3"><x-stat label="Ajustes en el filtro" :value="number_format($totales->cantidad)" icon="bi-receipt" tone="primary" /></div>

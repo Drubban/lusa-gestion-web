@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Route;
 | API de la app movil. Todas las rutas:
 | - responden JSON,
 | - verifican la firma HMAC de la app (si APP_SIGNATURE_SECRET esta definido),
-| - tienen limite de peticiones.
+| - tienen limite de peticiones,
+| - revisan el permiso con el rol actual del usuario (permiso.app).
 | Los ids viajan ofuscados (hashids).
 */
 
@@ -20,7 +21,7 @@ Route::middleware(['json', 'firma.app'])->group(function () {
         Route::get('perfil', [Api\AuthController::class, 'perfil']);
         Route::get('resumen', Api\ResumenController::class);
 
-        Route::middleware('abilities:catalogos:leer')->group(function () {
+        Route::middleware('permiso.app:catalogos:leer')->group(function () {
             Route::get('departamentos', [Api\CatalogoController::class, 'departamentos']);
             Route::get('unidades', [Api\CatalogoController::class, 'unidades']);
             Route::get('operadores', [Api\CatalogoController::class, 'operadores']);
@@ -28,29 +29,42 @@ Route::middleware(['json', 'firma.app'])->group(function () {
             Route::post('unidades/qr', [Api\CatalogoController::class, 'porQr']);
         });
 
-        Route::get('movimientos', [Api\MovimientoController::class, 'index']);
-        Route::get('movimientos/dentro', [Api\MovimientoController::class, 'dentro']);
-        Route::post('movimientos', [Api\MovimientoController::class, 'store']);
-        Route::post('movimientos/sincronizar', [Api\MovimientoController::class, 'sincronizar']);
+        Route::middleware('permiso.app:movimientos:escribir')->group(function () {
+            Route::get('movimientos', [Api\MovimientoController::class, 'index']);
+            Route::get('movimientos/dentro', [Api\MovimientoController::class, 'dentro']);
+            Route::post('movimientos', [Api\MovimientoController::class, 'store']);
+            Route::post('movimientos/sincronizar', [Api\MovimientoController::class, 'sincronizar']);
+        });
 
-        Route::post('documentos/mantenimiento', [Api\DocumentoController::class, 'mantenimiento']);
-        Route::post('documentos/capacitacion', [Api\DocumentoController::class, 'capacitacion']);
+        Route::middleware('permiso.app:documentos:escribir')->group(function () {
+            Route::get('operadores/{operador}/historial', [Api\CatalogoController::class, 'historialOperador']);
+            Route::post('documentos/mantenimiento', [Api\DocumentoController::class, 'mantenimiento']);
+            Route::post('documentos/capacitacion', [Api\DocumentoController::class, 'capacitacion']);
+        });
 
-        Route::get('agendamientos', [Api\AgendamientoController::class, 'index']);
-        Route::get('agendamientos/motivos', [Api\AgendamientoController::class, 'motivos']);
-        Route::post('agendamientos/{agendamiento}/cumplir', [Api\AgendamientoController::class, 'cumplir']);
-        Route::post('agendamientos/{agendamiento}/no-presentado', [Api\AgendamientoController::class, 'noPresentado']);
+        Route::middleware('permiso.app:agendamientos:leer')->group(function () {
+            Route::get('agendamientos', [Api\AgendamientoController::class, 'index']);
+            Route::get('agendamientos/motivos', [Api\AgendamientoController::class, 'motivos']);
+        });
+        Route::middleware('permiso.app:agendamientos:escribir')->group(function () {
+            Route::post('agendamientos/{agendamiento}/cumplir', [Api\AgendamientoController::class, 'cumplir']);
+            Route::post('agendamientos/{agendamiento}/no-presentado', [Api\AgendamientoController::class, 'noPresentado']);
+        });
 
-        Route::get('revisiones', [Api\RevisionController::class, 'index']);
-        Route::get('revisiones/catalogos', [Api\RevisionController::class, 'catalogos']);
-        Route::post('revisiones', [Api\RevisionController::class, 'store']);
-        Route::patch('revisiones/{revision}', [Api\RevisionController::class, 'update']);
+        Route::middleware('permiso.app:revisiones:escribir')->group(function () {
+            Route::get('revisiones', [Api\RevisionController::class, 'index']);
+            Route::get('revisiones/catalogos', [Api\RevisionController::class, 'catalogos']);
+            Route::post('revisiones', [Api\RevisionController::class, 'store']);
+            Route::patch('revisiones/{revision}', [Api\RevisionController::class, 'update']);
+        });
 
-        Route::get('inventario', [Api\InventarioController::class, 'index']);
+        Route::get('inventario', [Api\InventarioController::class, 'index'])->middleware('permiso.app:inventario:leer');
 
-        Route::get('rondines', [Api\RondinController::class, 'index']);
-        Route::get('rondines/catalogos', [Api\RondinController::class, 'catalogos']);
-        Route::get('rondines/pdf', [Api\RondinController::class, 'pdf']);
-        Route::post('rondines', [Api\RondinController::class, 'store']);
+        Route::middleware('permiso.app:rondines:escribir')->group(function () {
+            Route::get('rondines', [Api\RondinController::class, 'index']);
+            Route::get('rondines/catalogos', [Api\RondinController::class, 'catalogos']);
+            Route::get('rondines/pdf', [Api\RondinController::class, 'pdf']);
+            Route::post('rondines', [Api\RondinController::class, 'store']);
+        });
     });
 });

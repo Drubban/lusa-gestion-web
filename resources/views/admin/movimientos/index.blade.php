@@ -51,7 +51,7 @@
                 <td>{{ $m->usuario?->nombre_visible }}</td>
                 <td class="table-actions">
                     <x-icon-link :href="route('admin.movimientos.show', $m)" icon="bi-eye" title="Ver" />
-                    <x-icon-link :href="route('admin.movimientos.edit', $m)" icon="bi-pencil" title="Corregir" />
+                    @can('ruta', 'admin.movimientos.edit')<x-icon-link :href="route('admin.movimientos.edit', $m)" icon="bi-pencil" title="Corregir" />@endcan
                 </td>
             </tr>
         @empty

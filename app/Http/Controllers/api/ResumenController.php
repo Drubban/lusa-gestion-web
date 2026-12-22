@@ -17,6 +17,14 @@ class ResumenController extends Controller
         $usuario = $request->user();
         $departamentoId = $usuario->departamento_id;
 
+        if ($usuario->esDepartamento()) {
+            // Un departamento solo ve sus propios movimientos
+            return response()->json([
+                'dentro_departamento' => MovimientoDepartamento::estanciasAbiertas()->where('departamento_id', $departamentoId)->count(),
+                'movimientos_hoy' => MovimientoDepartamento::whereDate('fecha_hora', today())->where('departamento_id', $departamentoId)->count(),
+            ]);
+        }
+
         $datos = [
             'dentro_departamento' => MovimientoDepartamento::estanciasAbiertas()->when($departamentoId, fn ($q, $d) => $q->where('departamento_id', $d))->count(),
             'movimientos_hoy' => MovimientoDepartamento::whereDate('fecha_hora', today())->when($departamentoId, fn ($q, $d) => $q->where('departamento_id', $d))->count(),

@@ -11,6 +11,7 @@ use App\Models\Unidad;
 use App\Services\BitacoraService;
 use App\Services\MovimientoService;
 use App\Support\Catalogos;
+use App\Support\Permisos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,9 @@ class MovimientoController extends Controller
 
     public function index(Request $request)
     {
-        $departamentoId = Departamento::decodeHashid($request->departamento);
+        $departamentoId = Permisos::limitadoADepartamento($request->user())
+            ? $request->user()->departamento_id
+            : Departamento::decodeHashid($request->departamento);
 
         $movimientos = MovimientoDepartamento::with(['unidad', 'departamento', 'usuario', 'entrada'])
             ->when($request->tipo, fn ($q, $t) => $q->where('tipo', $t))
@@ -41,16 +44,21 @@ class MovimientoController extends Controller
         return view('admin.movimientos.index', [
             'movimientos' => $movimientos,
             'dentro' => $dentro,
-            'departamentos' => Catalogos::departamentos(),
+            'departamentos' => $this->departamentosPermitidos($request),
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $movimiento = new MovimientoDepartamento(['fecha_hora' => now(), 'tipo' => TipoMovimiento::Entrada]);
+        if (Permisos::limitadoADepartamento($request->user())) {
+            $movimiento->setRelation('departamento', $request->user()->departamento);
+        }
+
         return view('admin.movimientos.form', [
-            'movimiento' => new MovimientoDepartamento(['fecha_hora' => now(), 'tipo' => TipoMovimiento::Entrada]),
+            'movimiento' => $movimiento,
             'unidades' => Catalogos::unidades(),
-            'departamentos' => Catalogos::departamentos(),
+            'departamentos' => $this->departamentosPermitidos($request),
         ]);
     }
 
@@ -69,8 +77,9 @@ class MovimientoController extends Controller
         return redirect()->route('admin.movimientos.index')->with('success', 'Movimiento registrado.');
     }
 
-    public function show(MovimientoDepartamento $movimiento)
+    public function show(Request $request, MovimientoDepartamento $movimiento)
     {
+        abort_if(Permisos::limitadoADepartamento($request->user()) && $movimiento->departamento_id !== $request->user()->departamento_id, 403, 'Este movimiento es de otro departamento.');
         $movimiento->load(['unidad', 'departamento', 'usuario', 'entrada', 'salida']);
         $operador = DB::table('asignacion_operador_unidad as a')
             ->join('operadores as o', 'o.id', '=', 'a.operador_id')
@@ -81,6 +90,19 @@ class MovimientoController extends Controller
             ->first(['o.nombre_completo', 'o.clave_operador']);
 
         return view('admin.movimientos.show', compact('movimiento', 'operador'));
+    }
+
+    /** Un usuario de departamento solo ve y registra en el suyo. */
+    private function departamentosPermitidos(Request $request): array
+    {
+        $usuario = $request->user();
+        if (Permisos::limitadoADepartamento($usuario)) {
+            $departamento = $usuario->departamento;
+
+            return $departamento ? [$departamento->hashid => ucfirst($departamento->nombre)] : [];
+        }
+
+        return Catalogos::departamentos();
     }
 
     public function edit(MovimientoDepartamento $movimiento)

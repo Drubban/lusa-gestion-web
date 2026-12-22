@@ -29,7 +29,7 @@
                 <div class="col-sm-6"><x-form.select name="rol" label="Rol" :options="$roles" :selected="$usuario->rol" :placeholder="false" required /></div>
                 <div class="col-sm-6"><x-form.select name="departamento_id" label="Departamento" :options="$departamentos" :selected="$usuario->departamento?->hashid" placeholder="Ninguno" hint="Obligatorio para usuarios de departamento." /></div>
             </div>
-            <x-form.switch name="puede_generar_documentos" label="Puede generar documentos desde la app" :checked="$usuario->puede_generar_documentos" />
+            <p class="form-text mt-0">Administrador: todo. Sistemas: todo menos borrar registros y usuarios. Departamento (taller, lavado, diesel...): solo entradas y salidas de su departamento, en la web y en la app.</p>
             <x-form.switch name="activo" label="Usuario activo" :checked="$usuario->activo" wrapper="mb-0" />
         </div>
     </div>

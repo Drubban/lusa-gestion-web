@@ -14,14 +14,14 @@
         </form>
     </div>
     <div class="table-responsive"><table class="table table-hover">
-        <thead><tr><th>Usuario</th><th>Rol</th><th>Departamento</th><th>Documentos</th><th>Ultimo acceso</th><th>Estado</th><th></th></tr></thead>
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Departamento</th><th>Acceso</th><th>Ultimo acceso</th><th>Estado</th><th></th></tr></thead>
         <tbody>
         @foreach ($usuarios as $u)
             <tr>
                 <td><span class="fw-semibold">{{ $u->nombre_usuario }}</span><span class="sub">{{ $u->nombre_completo }}</span></td>
-                <td><x-badge :tone="match($u->rol->value) { 'admin' => 'purple', 'supervisor' => 'primary', default => 'muted' }">{{ $u->rol->etiqueta() }}</x-badge></td>
+                <td><x-badge :tone="$u->rol->tono()">{{ $u->rol->etiqueta() }}</x-badge></td>
                 <td>{{ ucfirst($u->departamento?->nombre ?? '-') }}</td>
-                <td>@if($u->puede_generar_documentos)<i class="bi bi-check2 text-success"></i>@else<span class="text-muted">-</span>@endif</td>
+                <td class="small text-muted">{{ $u->rol->descripcion() }}</td>
                 <td class="small text-muted">{{ $u->ultimo_acceso_at?->diffForHumans() ?? 'Nunca' }}</td>
                 <td><x-badge :tone="$u->activo ? 'success' : 'muted'" dot>{{ $u->activo ? 'Activo' : 'Inactivo' }}</x-badge></td>
                 <td class="table-actions">

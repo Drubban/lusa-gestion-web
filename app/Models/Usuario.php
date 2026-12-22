@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\RolUsuario;
 use App\Models\Concerns\HasHashid;
+use App\Support\Permisos;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -60,9 +61,15 @@ class Usuario extends Authenticatable
         return $this->rol === RolUsuario::Admin;
     }
 
+    /** Todos los perfiles activos entran al panel; cada uno ve solo lo que su rol permite. */
     public function accedePanel(): bool
     {
-        return $this->activo && $this->rol?->accedePanel();
+        return $this->activo && $this->rol !== null;
+    }
+
+    public function esDepartamento(): bool
+    {
+        return $this->rol === RolUsuario::Departamento;
     }
 
     public function estaBloqueado(): bool
@@ -75,20 +82,9 @@ class Usuario extends Authenticatable
         return $this->nombre_completo ?: $this->nombre_usuario;
     }
 
-    /**
-     * Permisos (abilities) que se asignan al token de la app segun el perfil.
-     */
+    /** Permisos (abilities) del token de la app segun el rol. */
     public function habilidadesApp(): array
     {
-        $habilidades = ['catalogos:leer', 'movimientos:escribir', 'agendamientos:leer', 'revisiones:escribir', 'inventario:leer', 'rondines:escribir'];
-        if ($this->puede_generar_documentos || $this->rol !== RolUsuario::Departamento) {
-            $habilidades[] = 'documentos:escribir';
-        }
-        if ($this->rol !== RolUsuario::Departamento) {
-            $habilidades[] = 'agendamientos:escribir';
-            $habilidades[] = 'resumen:leer';
-        }
-
-        return $habilidades;
+        return Permisos::habilidadesApp($this);
     }
 }

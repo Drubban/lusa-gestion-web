@@ -31,6 +31,11 @@ trait HasHashid
         return $id ? $this->newQuery()->whereKey($id)->firstOrFail() : abort(404);
     }
 
+    public static function encodeHashid(int $id): string
+    {
+        return Hashid::encode($id, static::hashidContexto());
+    }
+
     public static function decodeHashid(?string $hash): ?int
     {
         return Hashid::decode($hash, static::hashidContexto());

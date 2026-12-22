@@ -14,8 +14,8 @@ use App\Models\Unidad;
  */
 class RegistroTecnologiaService
 {
-    /** Columna del detalle que identifica al equipo por tipo. */
-    private const IMEI = ['telpo' => 'imei_telpo', 'gps' => 'imei_gps', 'radio' => 'imei_radio'];
+    /** Columnas del detalle que identifican al equipo por tipo. */
+    private const IMEI = ['telpo' => ['imei_fisico', 'imei_telpo'], 'gps' => ['imei_gps'], 'radio' => ['imei_radio'], 'barras' => ['id_barra']];
 
     /** @var string[] avisos del ultimo registrar() */
     public array $avisos = [];
@@ -30,13 +30,18 @@ class RegistroTecnologiaService
     {
         $this->avisos = [];
         $codigo = $common['codigo'] ?? null;
-        $imeiColumn = self::IMEI[$type->value] ?? null;
-        $imei = $imeiColumn ? ($detail[$imeiColumn] ?? null) : null;
-
         $record = $codigo ? Tecnologia::where('tipo', $type->value)->where('codigo', $codigo)->first() : null;
-        if (! $record && $imei) {
+        foreach (self::IMEI[$type->value] ?? [] as $column) {
+            $value = $detail[$column] ?? null;
+            if ($record || $value === null || $value === '') {
+                continue;
+            }
             $record = Tecnologia::where('tipo', $type->value)
-                ->whereHas($type->relacion(), fn ($q) => $q->where($imeiColumn, $imei))->first();
+                ->whereHas($type->relacion(), fn ($q) => $q->where($column, $value))->first();
+        }
+        if ($record && $unit && $record->unidad_id && $record->unidad_id !== $unit->id) {
+            $from = $record->unidad?->numero_economico;
+            $this->avisos[] = trim(($record->codigo ?? $type->etiqueta()) . " se movio de la unidad {$from}");
         }
 
         if ($unit) {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasHashid;
+use App\Models\Concerns\TienePersona;
 use App\Models\Concerns\TieneFirmas;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DocumentoCapacitacion extends Model
 {
-    use HasFactory, HasHashid, TieneFirmas;
+    use HasFactory, HasHashid, TieneFirmas, TienePersona;
 
     public const FIRMAS = ['operador' => 'Firma del operador', 'instructor' => 'Firma del instructor / Ing. a cargo'];
 

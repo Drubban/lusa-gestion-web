@@ -14,27 +14,38 @@
         'Documentos' => [
             ['admin.documentos-mantenimiento.index', 'admin.documentos-mantenimiento.*', 'bi-file-earmark-text', 'Mantenimiento'],
             ['admin.documentos-capacitacion.index', 'admin.documentos-capacitacion.*', 'bi-mortarboard', 'Capacitacion'],
-            ['admin.ajustes.index', 'admin.ajustes.*', 'bi-receipt', 'Ajustes'],
+            ['admin.revisiones-adeudo.index', 'admin.revisiones-adeudo.*', 'bi-cash-coin', 'Revision de adeudos'],
+        ],
+        'Ajustes' => [
+            ['admin.ajustes.tablero', 'admin.ajustes.tablero', 'bi-bar-chart-line', 'Tablero de ajustes'],
+            ['admin.ajustes.index', ['admin.ajustes.index', 'admin.ajustes.create', 'admin.ajustes.show', 'admin.ajustes.edit'], 'bi-receipt', 'Registros de ajustes'],
         ],
         'Catalogos' => [
             ['admin.unidades.index', 'admin.unidades.*', 'bi-bus-front', 'Unidades'],
             ['admin.operadores.index', 'admin.operadores.*', 'bi-person-badge', 'Operadores'],
+            ['admin.ingenieros.index', 'admin.ingenieros.*', 'bi-person-gear', 'Ingenieros de sistemas'],
             ['admin.tecnologias.index', 'admin.tecnologias.*', 'bi-cpu', 'Tecnologias'],
             ['admin.inventario.index', 'admin.inventario.*', 'bi-box-seam', 'Inventario de sistemas'],
             ['admin.qr.index', 'admin.qr.*', 'bi-qr-code', 'Codigos QR'],
         ],
-    ];
-    if (auth()->user()->esAdmin()) {
-        $menu['Administracion'] = [
+        'Administracion' => [
             ['admin.usuarios-app.index', 'admin.usuarios-app.*', 'bi-people', 'Usuarios'],
             ['admin.importar.index', 'admin.importar.*', 'bi-upload', 'Importar datos'],
-        ];
+        ],
+    ];
+    // Cada perfil ve solo las opciones que su rol permite
+    $usuarioActual = auth()->user();
+    foreach ($menu as $seccion => $items) {
+        $menu[$seccion] = array_values(array_filter($items, fn ($item) => \App\Support\Permisos::permiteRuta($usuarioActual, $item[0]) && ! ($item[0] === 'admin.dashboard' && $usuarioActual->esDepartamento())));
+        if (! $menu[$seccion]) {
+            unset($menu[$seccion]);
+        }
     }
 @endphp
 
 @section('body')
 <aside class="sidebar" aria-label="Menu principal">
-    <a href="{{ route('admin.dashboard') }}" class="brand">
+    <a href="{{ route($usuarioActual->esDepartamento() ? 'admin.movimientos.index' : 'admin.dashboard') }}" class="brand">
         <span class="brand-mark">LUSA</span>
         <span class="brand-sub">Gestion<br>de sistemas</span>
     </a>

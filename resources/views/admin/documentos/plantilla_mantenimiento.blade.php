@@ -28,12 +28,12 @@
 <table>
     <tr><th>Unidad</th><td>{{ $documento->unidad?->etiqueta }}</td></tr>
     <tr><th>Zona</th><td>{{ ucfirst($documento->unidad?->zona?->nombre ?? '-') }}</td></tr>
-    <tr><th>Operador</th><td>{{ $documento->operador ? $documento->operador->nombre_completo . ' (' . $documento->operador->clave_operador . ')' : '-' }}</td></tr>
+    <tr><th>Operador</th><td>{{ $documento->persona_visible ?? '-' }}@if($documento->persona_tipo && $documento->persona_tipo->value !== 'operador') <span style="color:#7a8496">({{ $documento->persona_tipo_etiqueta }})</span>@endif</td></tr>
     <tr><th>Tecnologia reportada</th><td>{{ collect($documento->tecnologias)->map(fn ($t) => \App\Models\DocumentoMantenimiento::TECNOLOGIAS[$t] ?? $t)->implode(', ') }}</td></tr>
     <tr><th>Estado de camaras</th><td>{{ $documento->estado_camaras ?? '-' }}</td></tr>
     <tr><th>Prueba de barras</th><td>{{ $documento->prueba_barras ?? '-' }}</td></tr>
     <tr><th>Comentarios</th><td>{{ $documento->comentarios ?? '-' }}</td></tr>
-    <tr><th>Adeudos</th><td>{{ $documento->veces_adeudo }} {{ $documento->observaciones_adeudo }}</td></tr>
+    @if ($documento->veces_adeudo)<tr><th>Adeudos</th><td>{{ $documento->veces_adeudo }} {{ $documento->observaciones_adeudo }}</td></tr>@endif
 </table>
 <table class="firmas"><tr>
     @foreach (\App\Models\DocumentoMantenimiento::FIRMAS as $tipo => $etiqueta)

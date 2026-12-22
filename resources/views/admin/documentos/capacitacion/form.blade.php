@@ -7,8 +7,8 @@
     @csrf @if($documento->exists) @method('PUT') @endif
     <div class="row g-3">
         <div class="col-lg-7"><div class="card"><div class="card-body">
-            <x-form.select name="unidad_id" label="Unidad" :options="$unidades" :selected="$documento->unidad?->hashid" required />
-            <x-form.select name="operador_id" label="Operador" :options="$operadores" :selected="$documento->operador?->hashid" placeholder="El asignado actualmente a la unidad" />
+            <x-form.select name="unidad_id" label="Unidad" :options="$unidades" :selected="$documento->unidad?->hashid" required hint="La unidad en la que se da la capacitacion." />
+            @include('admin.documentos._persona', ['historial' => false])
             <x-form.input name="tipo_capacitacion" label="Tipo de capacitacion" :value="$documento->tipo_capacitacion" maxlength="200" placeholder="Ej. Uso de validador Telpo" />
             <div class="row">
                 <div class="col-sm-4"><x-form.input type="date" name="fecha" label="Fecha" :value="$documento->fecha?->format('Y-m-d')" required /></div>

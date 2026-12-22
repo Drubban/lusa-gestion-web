@@ -14,6 +14,7 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        // La raiz manda al panel (y este al login si no hay sesion)
+        $response->assertRedirect('/admin');
     }
 }

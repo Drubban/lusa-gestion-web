@@ -4,6 +4,8 @@ use App\Exceptions\ReglaNegocioException;
 use App\Http\Middleware\AccesoPanel;
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\ForzarJson;
+use App\Http\Middleware\PermisoApp;
+use App\Http\Middleware\PermisoPanel;
 use App\Http\Middleware\SoloAdmin;
 use App\Http\Middleware\VerificarFirmaApp;
 use Illuminate\Auth\AuthenticationException;
@@ -29,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'panel' => AccesoPanel::class,
             'admin' => SoloAdmin::class,
+            'permiso' => PermisoPanel::class,
+            'permiso.app' => PermisoApp::class,
             'json' => ForzarJson::class,
             'firma.app' => VerificarFirmaApp::class,
             'abilities' => CheckAbilities::class,

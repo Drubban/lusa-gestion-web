@@ -26,7 +26,7 @@ enum TipoTecnologia: string
     {
         return match ($this) {
             self::Barras => ['id_barra' => 'Id barra', 'barras' => 'Barras', 'telefono' => 'Telefono', 'plan' => 'Plan'],
-            self::Telpo => ['telpo' => 'Telpo', 'imei_telpo' => 'IMEI Telpo', 'imei_antes' => 'IMEI anterior', 'v_apk' => 'Version APK', 'telefono' => 'Telefono', 'plan' => 'Plan', 'costo_plan' => 'Costo del plan'],
+            self::Telpo => ['telpo' => 'Telpo', 'imei_telpo' => 'IMEI / ID de la app', 'imei_fisico' => 'IMEI del equipo (15 digitos)', 'imei_antes' => 'ID anterior', 'v_apk' => 'Version APK', 'telefono' => 'Telefono', 'plan' => 'Plan', 'costo_plan' => 'Costo del plan'],
             self::Gps => ['imei_gps' => 'IMEI GPS', 'telefono' => 'Telefono', 'plan' => 'Plan'],
             self::Mdvr => ['dvr' => 'DVR', 'modelo' => 'Modelo', 'camaras' => 'Camaras', 'memoria' => 'Memoria'],
             self::Radio => ['imei_radio' => 'IMEI / codigo', 'telefono' => 'Telefono'],

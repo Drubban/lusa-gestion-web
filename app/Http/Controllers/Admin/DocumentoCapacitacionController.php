@@ -20,6 +20,7 @@ class DocumentoCapacitacionController extends Controller
         $documentos = DocumentoCapacitacion::with(['unidad', 'operador'])
             ->when($request->search, fn ($q, $t) => $q->where(fn ($w) => $w
                 ->whereHas('operador', fn ($o) => $o->buscar($t))
+                ->orWhere('persona_nombre', 'ILIKE', "%{$t}%")
                 ->orWhereHas('unidad', fn ($u) => $u->where('numero_economico', 'ILIKE', "%{$t}%"))))
             ->latest('fecha')->latest('id')
             ->paginate(20)->withQueryString();

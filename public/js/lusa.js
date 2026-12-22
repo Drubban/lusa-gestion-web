@@ -157,6 +157,60 @@
     });
   });
 
+  // Documentos: la persona (operador, nuevo ingreso, posturero, prospecto) se elige aparte de la unidad.
+  // Al elegir un operador se muestra cuantos ajustes y revisiones de adeudo tiene.
+  document.querySelectorAll('[data-persona]').forEach((caja) => {
+    const radios = caja.querySelectorAll('[data-persona-tipo]');
+    const bloqueOperador = caja.querySelector('[data-persona-operador]');
+    const bloqueOtro = caja.querySelector('[data-persona-otro]');
+    const notaNuevo = caja.querySelector('[data-persona-nota-nuevo]');
+    const select = bloqueOperador?.querySelector('select');
+    const panel = caja.querySelector('[data-historial-panel]');
+    const urlBase = select?.dataset.historialUrl || '';
+
+    const tipo = () => (Array.from(radios).find((r) => r.checked) || {}).value || 'operador';
+    const aplicar = () => {
+      const esOperador = tipo() === 'operador';
+      bloqueOperador?.classList.toggle('d-none', !esOperador);
+      bloqueOtro?.classList.toggle('d-none', esOperador);
+      notaNuevo?.classList.toggle('d-none', tipo() !== 'nuevo_ingreso');
+      if (select) select.required = esOperador;
+      const nombre = bloqueOtro?.querySelector('[name="persona_nombre"]');
+      const clave = bloqueOtro?.querySelector('[name="persona_clave"]');
+      if (nombre) nombre.required = !esOperador;
+      if (clave) clave.required = tipo() === 'nuevo_ingreso';
+      cargarHistorial();
+    };
+
+    const poner = (campo, texto) => { const el = panel?.querySelector('[data-h="' + campo + '"]'); if (el) el.textContent = texto; };
+    let pedido = 0;
+    const cargarHistorial = () => {
+      if (!panel) return;
+      if (tipo() !== 'operador' || !select?.value || !urlBase) { panel.classList.add('d-none'); return; }
+      const actual = ++pedido;
+      panel.classList.remove('d-none');
+      poner('ajustes', '...'); poner('revisiones_adeudo', '...'); poner('detalle', '');
+      fetch(urlBase.replace('__ID__', encodeURIComponent(select.value)), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((d) => {
+          if (actual !== pedido) return;
+          poner('ajustes', d.ajustes);
+          poner('revisiones_adeudo', d.revisiones_adeudo);
+          const partes = [];
+          if (d.ajustes) partes.push('Monto en ajustes: $' + Number(d.ajustes_monto).toLocaleString('es-MX', { minimumFractionDigits: 2 }) + ' · ultimo el ' + d.ultimo_ajuste);
+          if (d.ajustes_ultimos_90) partes.push(d.ajustes_ultimos_90 + ' en los ultimos 90 dias');
+          if (d.ultima_revision_adeudo) partes.push('Ultima revision de adeudo: ' + d.ultima_revision_adeudo);
+          poner('detalle', partes.join(' · ') || 'Sin ajustes ni revisiones de adeudo registradas.');
+        })
+        // Sin conexion o error del servidor el formulario sigue funcionando sin el historial
+        .catch(() => { if (actual === pedido) { poner('ajustes', '-'); poner('revisiones_adeudo', '-'); poner('detalle', 'No se pudo consultar el historial.'); } });
+    };
+
+    radios.forEach((r) => r.addEventListener('change', aplicar));
+    select?.addEventListener('change', cargarHistorial);
+    aplicar();
+  });
+
   // Codigos QR: <div data-qr="TOKEN"> se dibuja como SVG (libreria qrcode-generator)
   document.querySelectorAll('[data-qr]').forEach((caja) => {
     if (typeof window.qrcode !== 'function') {
@@ -174,41 +228,81 @@
   document.querySelectorAll('[data-imprimir]').forEach((btn) => btn.addEventListener('click', () => window.print()));
 
   // Graficas declarativas: <canvas data-chart='{"type":"bar","labels":[],"data":[]}'>
+  // Opcionales: datasets (varias series, linea + barras, eje y2), keys + link (clic = filtro
+  // cruzado, __VALOR__ se reemplaza por la clave), activo (resalta la clave filtrada).
   if (window.Chart) {
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     Chart.defaults.color = '#7a8496';
     Chart.defaults.borderColor = '#eef1f5';
+    const dinero = (v) => '$' + Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const tenue = (hex) => hex + '55';
+
     document.querySelectorAll('canvas[data-chart]').forEach((canvas) => {
-      const cfg = JSON.parse(canvas.dataset.chart);
+      let cfg;
+      try { cfg = JSON.parse(canvas.dataset.chart); } catch (e) { return; }
       const circular = cfg.type === 'doughnut';
-      const colores = cfg.colors || (circular ? serie : [palette[cfg.color || 'blue']]);
-      new Chart(canvas, {
-        type: cfg.type,
-        data: {
-          labels: cfg.labels,
-          datasets: [{
-            data: cfg.data,
-            backgroundColor: circular || cfg.type === 'bar' ? colores : 'rgba(29,95,173,.08)',
-            borderColor: circular ? '#fff' : colores[0],
-            borderWidth: circular ? 2 : 2,
-            borderRadius: cfg.type === 'bar' ? 6 : 0,
-            fill: cfg.type === 'line',
-            tension: .35,
-            pointRadius: cfg.type === 'line' ? 2 : 0,
-            maxBarThickness: 36
-          }]
-        },
-        options: {
-          maintainAspectRatio: false,
-          indexAxis: cfg.horizontal ? 'y' : 'x',
-          cutout: circular ? '68%' : undefined,
-          plugins: { legend: { display: circular, position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } },
-          scales: circular ? {} : {
-            x: { grid: { display: false } },
-            y: { beginAtZero: true, ticks: { precision: 0 } }
-          }
-        }
+      const keys = cfg.keys || [];
+      const activo = cfg.activo === null || cfg.activo === undefined ? null : String(cfg.activo);
+      const resaltar = (color) => (activo === null ? color : keys.map((k) => (String(k) === activo ? color : tenue(color))));
+
+      const series = cfg.datasets || [{ data: cfg.data, color: cfg.color }];
+      const datasets = series.map((d, i) => {
+        const tipo = d.type || cfg.type;
+        const base = palette[d.color || cfg.color || (i ? 'gold' : 'blue')] || palette.blue;
+        const colores = circular ? (cfg.colors || serie) : (tipo === 'bar' ? resaltar(base) : base);
+        return {
+          label: d.label || '',
+          data: d.data,
+          type: d.type || undefined,
+          yAxisID: d.axis === 'y2' ? 'y2' : 'y',
+          backgroundColor: tipo === 'line' ? 'rgba(232,168,20,.12)' : colores,
+          borderColor: circular ? '#fff' : (tipo === 'line' ? base : colores),
+          borderWidth: 2,
+          borderRadius: tipo === 'bar' ? 6 : 0,
+          fill: tipo === 'line' && !cfg.datasets,
+          tension: 0.35,
+          pointRadius: tipo === 'line' ? 3 : 0,
+          maxBarThickness: 36,
+          order: tipo === 'line' ? 0 : 1,
+          esDinero: !!d.money
+        };
       });
+      const conY2 = series.some((d) => d.axis === 'y2');
+
+      const opciones = {
+        maintainAspectRatio: false,
+        indexAxis: cfg.horizontal ? 'y' : 'x',
+        cutout: circular ? '64%' : undefined,
+        plugins: {
+          legend: { display: circular || series.length > 1, position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const valor = ctx.dataset.esDinero ? dinero(ctx.raw) : Number(ctx.raw).toLocaleString('es-MX');
+                return (ctx.dataset.label ? ctx.dataset.label + ': ' : (circular ? ctx.label + ': ' : '')) + valor;
+              }
+            }
+          }
+        },
+        scales: circular ? {} : {
+          x: { grid: { display: false }, ticks: cfg.horizontal ? { precision: 0 } : {} },
+          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { display: !cfg.horizontal } },
+          ...(conY2 ? { y2: { beginAtZero: true, position: 'right', grid: { display: false }, ticks: { callback: (v) => dinero(v) } } } : {})
+        }
+      };
+
+      // Clic en una barra o rebanada: aplica el filtro cruzado
+      if (cfg.link && keys.length) {
+        opciones.onClick = (evt, elementos) => {
+          if (!elementos.length) return;
+          const clave = keys[elementos[0].index];
+          if (clave === '' || clave === null || clave === undefined) return;
+          window.location.href = cfg.link.replace('__VALOR__', encodeURIComponent(clave));
+        };
+        opciones.onHover = (evt, elementos) => { evt.native.target.style.cursor = elementos.length ? 'pointer' : 'default'; };
+      }
+
+      new Chart(canvas, { type: cfg.type, data: { labels: cfg.labels, datasets }, options: opciones });
     });
   }
 })();

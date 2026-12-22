@@ -104,7 +104,8 @@ class Tecnologia extends Model
                 ->orWhere('codigo', 'ILIKE', "%{$t}%")
                 ->orWhere('numero_serie', 'ILIKE', "%{$t}%")
                 ->orWhere('ubicacion', 'ILIKE', "%{$t}%")
-                ->orWhereHas('telpo', fn ($d) => $d->where('imei_telpo', 'ILIKE', "%{$t}%")->orWhere('telefono', 'ILIKE', "%{$t}%"))
+                ->orWhereHas('telpo', fn ($d) => $d->where('imei_telpo', 'ILIKE', "%{$t}%")->orWhere('imei_fisico', 'ILIKE', "%{$t}%")->orWhere('telefono', 'ILIKE', "%{$t}%"))
+                ->orWhereHas('barras', fn ($d) => $d->where('id_barra', 'ILIKE', "%{$t}%")->orWhere('telefono', 'ILIKE', "%{$t}%"))
                 ->orWhereHas('gps', fn ($d) => $d->where('imei_gps', 'ILIKE', "%{$t}%")->orWhere('telefono', 'ILIKE', "%{$t}%"))));
     }
 }

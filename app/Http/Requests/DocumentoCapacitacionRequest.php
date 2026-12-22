@@ -4,15 +4,19 @@ namespace App\Http\Requests;
 
 use App\Models\Operador;
 use App\Models\Unidad;
+use App\Http\Requests\Concerns\ReglasPersona;
 use App\Rules\FirmaPng;
 
 class DocumentoCapacitacionRequest extends FormularioBase
 {
+    use ReglasPersona;
+
     public function authorize(): bool
     {
         $usuario = $this->user();
 
-        return $usuario !== null && ($usuario->accedePanel() || $usuario->tokenCan('documentos:escribir'));
+        // El permiso de la ruta ya se valido (panel: permiso, app: permiso.app)
+        return $usuario !== null && ! $usuario->esDepartamento();
     }
 
     protected function hashids(): array
@@ -27,10 +31,9 @@ class DocumentoCapacitacionRequest extends FormularioBase
 
     public function rules(): array
     {
-        return [
+        return $this->reglasPersona() + [
             'uuid' => ['nullable', 'uuid'],
             'unidad_id' => ['required', 'integer', 'exists:unidades,id'],
-            'operador_id' => ['nullable', 'integer', 'exists:operadores,id'],
             'tipo_capacitacion' => ['nullable', 'string', 'max:200'],
             'fecha' => ['required', 'date', 'before_or_equal:today'],
             'hora' => ['required', 'date_format:H:i'],
@@ -43,5 +46,10 @@ class DocumentoCapacitacionRequest extends FormularioBase
             'firmas.operador' => ['nullable', new FirmaPng],
             'firmas.instructor' => ['nullable', new FirmaPng],
         ];
+    }
+
+    public function messages(): array
+    {
+        return $this->mensajesPersona();
     }
 }

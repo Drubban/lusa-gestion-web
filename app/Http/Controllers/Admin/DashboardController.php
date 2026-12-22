@@ -13,6 +13,7 @@ use App\Models\RevisionOptocontrol;
 use App\Models\Tecnologia;
 use App\Models\Unidad;
 use App\Services\EstadoMantenimientoService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,8 +22,13 @@ use Illuminate\Support\Facades\DB;
  */
 class DashboardController extends Controller
 {
-    public function __invoke(EstadoMantenimientoService $estado)
+    public function __invoke(Request $request, EstadoMantenimientoService $estado)
     {
+        // Los departamentos solo trabajan con entradas y salidas
+        if ($request->user()->esDepartamento()) {
+            return redirect()->route('admin.movimientos.index');
+        }
+
         $resumenMto = $estado->resumen();
 
         $movimientos7 = MovimientoDepartamento::where('fecha_hora', '>=', today()->subDays(6))

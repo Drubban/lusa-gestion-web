@@ -18,6 +18,7 @@ class Telpo extends Model
         'v_apk',
         'telpo',
         'imei_telpo',
+        'imei_fisico',
         'telefono',
         'plan',
         'costo_plan',

@@ -26,6 +26,11 @@ class UsuarioFactory extends Factory
         ];
     }
 
+    public function sistemas(): static
+    {
+        return $this->state(['rol' => RolUsuario::Sistemas]);
+    }
+
     public function admin(): static
     {
         return $this->state(['rol' => RolUsuario::Admin, 'puede_generar_documentos' => true]);

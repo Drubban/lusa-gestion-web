@@ -96,13 +96,13 @@ class DocumentoMantenimientoController extends Controller
             'Folio' => $documento->folio,
             'Unidad' => $documento->unidad?->etiqueta,
             'Zona' => $documento->unidad?->zona?->nombre,
-            'Operador' => $documento->operador ? "{$documento->operador->nombre_completo} ({$documento->operador->clave_operador})" : 'Sin operador',
+            'Operador' => $documento->persona_visible ?? 'Sin operador',
+            'Tipo de persona' => $documento->persona_tipo_etiqueta,
             'Tecnologia reportada' => implode(', ', $documento->tecnologias),
             'Estado de camaras' => $documento->estado_camaras,
             'Prueba de barras' => $documento->prueba_barras,
             'Comentarios' => $documento->comentarios,
             'Fecha y hora' => $documento->fecha?->format('d/m/Y') . ' ' . substr((string) $documento->hora, 0, 5),
-            'Adeudos' => "{$documento->veces_adeudo} {$documento->observaciones_adeudo}",
         ];
         foreach ($filas as $k => $v) {
             $s->addText(htmlspecialchars("{$k}: " . ($v ?? '-')));

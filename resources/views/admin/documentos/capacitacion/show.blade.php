@@ -11,7 +11,8 @@
 <div class="row g-3">
     <div class="col-lg-7"><div class="card"><div class="card-body">
         <x-dl :items="[
-            'Operador' => $documento->operador ? $documento->operador->nombre_completo . ' (' . $documento->operador->clave_operador . ')' : null,
+            'Persona capacitada' => $documento->persona_visible,
+            'Tipo de persona' => $documento->persona_tipo_etiqueta,
             'Unidad' => $documento->unidad?->etiqueta,
             'Zona' => ucfirst($documento->unidad?->zona?->nombre ?? ''),
             'Tipo' => $documento->tipo_capacitacion,

@@ -4,7 +4,7 @@
 @section('content')
 <x-page-header :title="$movimiento->tipo->etiqueta() . ' de ' . $movimiento->unidad?->numero_economico" :subtitle="$movimiento->fecha_hora->format('d/m/Y H:i')" :back="route('admin.movimientos.index')" back-label="Entradas y salidas">
     <x-slot:actions>
-        <a href="{{ route('admin.movimientos.edit', $movimiento) }}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Corregir</a>
+        @can('ruta', 'admin.movimientos.edit')<a href="{{ route('admin.movimientos.edit', $movimiento) }}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Corregir</a>@endcan
         <x-delete-button :action="route('admin.movimientos.destroy', $movimiento)" label="Eliminar" />
     </x-slot:actions>
 </x-page-header>

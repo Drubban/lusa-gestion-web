@@ -15,9 +15,9 @@
         <div class="col-lg-7">
             <div class="card"><div class="card-body">
                 <div class="form-section">
-                    <div class="form-section-title">Unidad</div>
+                    <div class="form-section-title">Unidad y operador</div>
                     <x-form.select name="unidad_id" label="Unidad" :options="$unidades" :selected="$documento->unidad?->hashid" required hint="La zona se toma automaticamente de la unidad." />
-                    <x-form.select name="operador_id" label="Operador" :options="$operadores" :selected="$documento->operador?->hashid" placeholder="El asignado actualmente a la unidad" />
+                    @include('admin.documentos._persona', ['historial' => true])
                     <div class="row">
                         <div class="col-sm-6"><x-form.input type="date" name="fecha" label="Fecha" :value="$documento->fecha?->format('Y-m-d')" required /></div>
                         <div class="col-sm-6"><x-form.input type="time" name="hora" label="Hora" :value="substr((string) $documento->hora, 0, 5)" required /></div>
@@ -40,14 +40,7 @@
                     <x-form.select name="prueba_barras" label="Prueba de barras" :options="['SI' => 'Si', 'NO' => 'No']" :selected="$documento->prueba_barras" placeholder="No aplica" />
                     <x-form.textarea name="comentarios" label="Comentarios" :value="$documento->comentarios" />
                 </div>
-                <div class="form-section">
-                    <div class="form-section-title">Adeudos</div>
-                    <div class="row">
-                        <div class="col-sm-4"><x-form.input type="number" name="veces_adeudo" label="Veces" :value="$documento->veces_adeudo ?? 0" min="0" max="99" /></div>
-                        <div class="col-sm-8"><x-form.input name="observaciones_adeudo" label="Observaciones" :value="$documento->observaciones_adeudo" maxlength="500" /></div>
-                    </div>
-                    <x-form.switch name="vigente" label="Documento vigente" :checked="$documento->vigente ?? true" wrapper="mb-0" />
-                </div>
+                <x-form.switch name="vigente" label="Documento vigente" :checked="$documento->vigente ?? true" wrapper="mb-0" />
             </div></div>
         </div>
         <div class="col-lg-5">

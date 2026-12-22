@@ -22,7 +22,7 @@
                 <td class="fw-semibold"><a href="{{ route('admin.documentos-mantenimiento.show', $d) }}">{{ $d->folio }}</a></td>
                 <td class="tabular">{{ $d->fecha?->format('d/m/Y') }} <span class="sub">{{ substr((string) $d->hora, 0, 5) }}</span></td>
                 <td>{{ $d->unidad?->numero_economico }}<span class="sub">{{ ucfirst($d->unidad?->zona?->nombre ?? '') }}</span></td>
-                <td>{{ $d->operador?->nombre_completo ?? '-' }}</td>
+                <td>{{ $d->operador?->nombre_completo ?? $d->persona_nombre ?? '-' }}@if($d->persona_tipo && $d->persona_tipo->value !== 'operador')<span class="sub">{{ $d->persona_tipo_etiqueta }}</span>@endif</td>
                 <td>@foreach($d->tecnologias as $t)<x-badge tone="primary" class="me-1">{{ \App\Models\DocumentoMantenimiento::TECNOLOGIAS[$t] ?? $t }}</x-badge>@endforeach</td>
                 <td><x-badge :tone="$d->vigente ? 'success' : 'muted'">{{ $d->vigente ? 'Vigente' : 'No vigente' }}</x-badge></td>
                 <td class="table-actions">

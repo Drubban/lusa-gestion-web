@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\TipoPersonaDocumento;
+use App\Services\HistorialOperadorService;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DepartamentoResource;
 use App\Http\Resources\MovimientoResource;
@@ -38,9 +40,15 @@ class CatalogoController extends Controller
         return OperadorResource::collection(Operador::activos()->buscar($request->query('q'))->limit(1000)->get());
     }
 
+    public function historialOperador(Operador $operador, HistorialOperadorService $historial)
+    {
+        return response()->json($historial->resumen($operador));
+    }
+
     public function catalogosDocumento()
     {
         return response()->json([
+            'tipos_persona' => TipoPersonaDocumento::opciones(),
             'tecnologias' => DocumentoMantenimiento::TECNOLOGIAS,
             'firmas_mantenimiento' => DocumentoMantenimiento::FIRMAS,
             'firmas_capacitacion' => \App\Models\DocumentoCapacitacion::FIRMAS,
@@ -53,12 +61,17 @@ class CatalogoController extends Controller
     public function porQr(Request $request, MovimientoService $movimientos)
     {
         $datos = $request->validate([
-            'token' => ['required', 'string', 'max:64'],
+            'token' => ['required_without:unidad_id', 'nullable', 'string', 'max:64'],
+            // Alternativa cuando la camara no funciona: la unidad elegida de la lista
+            'unidad_id' => ['nullable', 'string', 'max:64'],
             'departamento_id' => ['nullable', 'string', 'max:64'],
         ]);
 
         $unidad = Unidad::with(['zona', 'asignacionVigente.operador', 'tecnologias', 'agendamientoPendiente'])
-            ->where('token_qr', $datos['token'])->first();
+            ->when(! empty($datos['token']),
+                fn ($q) => $q->where('token_qr', $datos['token']),
+                fn ($q) => $q->whereKey(Unidad::decodeHashid($datos['unidad_id'] ?? null) ?? 0))
+            ->first();
 
         if (! $unidad) {
             return response()->json(['message' => 'El QR no corresponde a ninguna unidad registrada.'], 404);

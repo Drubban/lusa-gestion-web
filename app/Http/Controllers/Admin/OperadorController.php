@@ -9,6 +9,7 @@ use App\Models\Unidad;
 use App\Models\Zona;
 use App\Services\AsignacionService;
 use App\Services\BitacoraService;
+use App\Services\HistorialOperadorService;
 use App\Support\Catalogos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,12 @@ class OperadorController extends Controller
             ->withQueryString();
 
         return view('admin.operadores.index', ['operadores' => $operadores, 'zonas' => Catalogos::zonas()]);
+    }
+
+    /** JSON con el conteo de ajustes y revisiones de adeudo (formularios de documentos). */
+    public function historial(Operador $operador, HistorialOperadorService $historial)
+    {
+        return response()->json($historial->resumen($operador));
     }
 
     public function create()

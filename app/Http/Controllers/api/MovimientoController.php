@@ -12,6 +12,7 @@ use App\Models\MovimientoDepartamento;
 use App\Models\Unidad;
 use App\Models\Usuario;
 use App\Services\MovimientoService;
+use App\Support\Permisos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
@@ -23,7 +24,7 @@ class MovimientoController extends Controller
     /** Historial reciente del departamento del usuario (o del indicado). */
     public function index(Request $request)
     {
-        $departamentoId = Departamento::decodeHashid($request->query('departamento_id')) ?? $request->user()->departamento_id;
+        $departamentoId = $this->departamentoConsulta($request);
 
         $movimientos = MovimientoDepartamento::with(['unidad', 'departamento', 'usuario'])
             ->when($departamentoId, fn ($q, $d) => $q->where('departamento_id', $d))
@@ -37,7 +38,7 @@ class MovimientoController extends Controller
     /** Unidades que estan dentro del departamento en este momento. */
     public function dentro(Request $request)
     {
-        $departamentoId = Departamento::decodeHashid($request->query('departamento_id')) ?? $request->user()->departamento_id;
+        $departamentoId = $this->departamentoConsulta($request);
 
         return MovimientoResource::collection(
             MovimientoDepartamento::estanciasAbiertas()
@@ -99,7 +100,7 @@ class MovimientoController extends Controller
             throw new ReglaNegocioException('No se indico departamento y el usuario no tiene uno asignado.');
         }
         // Un usuario de departamento solo registra movimientos de su propio departamento
-        if (! $usuario->accedePanel() && $departamento->id !== $usuario->departamento_id) {
+        if (Permisos::limitadoADepartamento($usuario) && $departamento->id !== $usuario->departamento_id) {
             throw new ReglaNegocioException('Solo puedes registrar movimientos de tu departamento.');
         }
 
@@ -114,6 +115,17 @@ class MovimientoController extends Controller
             $datos['observaciones'] ?? null,
             $datos['uuid'] ?? null,
         );
+    }
+
+    /** Un usuario de departamento solo consulta el suyo; sistemas puede elegir cualquiera. */
+    private function departamentoConsulta(Request $request): ?int
+    {
+        $usuario = $request->user();
+        if (Permisos::limitadoADepartamento($usuario)) {
+            return $usuario->departamento_id;
+        }
+
+        return Departamento::decodeHashid($request->query('departamento_id')) ?? $usuario->departamento_id;
     }
 
     private function decodificar(array $item): array

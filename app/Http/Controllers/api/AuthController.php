@@ -7,6 +7,7 @@ use App\Http\Resources\UsuarioResource;
 use App\Models\Usuario;
 use App\Services\BitacoraService;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -36,7 +37,7 @@ class AuthController extends Controller
             RateLimiter::hit($llave, 60);
             throw ValidationException::withMessages(['nombre_usuario' => 'Credenciales incorrectas.']);
         }
-        if (! $usuario->departamento_id && ! $usuario->accedePanel()) {
+        if ($usuario->esDepartamento() && ! $usuario->departamento_id) {
             throw ValidationException::withMessages(['nombre_usuario' => 'Tu usuario no tiene departamento asignado.']);
         }
 
@@ -65,8 +66,22 @@ class AuthController extends Controller
         return response()->json(['message' => 'Sesion cerrada.']);
     }
 
+    /** Perfil actual. Tambien ajusta los permisos del token al rol vigente del usuario. */
     public function perfil(Request $request)
     {
-        return new UsuarioResource($request->user()->load('departamento'));
+        $usuario = $request->user()->load('departamento');
+        $token = $usuario->currentAccessToken();
+        if ($token instanceof PersonalAccessToken && $token->exists) {
+            try {
+                if ($token->abilities !== $usuario->habilidadesApp()) {
+                    $token->forceFill(['abilities' => $usuario->habilidadesApp()])->save();
+                }
+            } catch (\Throwable $e) {
+                // Si no se puede actualizar, el servidor igual revisa el rol en cada peticion
+                report($e);
+            }
+        }
+
+        return new UsuarioResource($usuario);
     }
 }

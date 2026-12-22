@@ -26,7 +26,7 @@
     <p class="titulo">Conformidad de capacitacion</p>
 </div>
 <table>
-    <tr><th>Operador</th><td>{{ $documento->operador?->nombre_completo ?? '-' }} ({{ $documento->operador?->clave_operador }})</td></tr>
+    <tr><th>Persona capacitada</th><td>{{ $documento->persona_visible ?? '-' }}@if($documento->persona_tipo && $documento->persona_tipo->value !== 'operador') <span style="color:#7a8496">({{ $documento->persona_tipo_etiqueta }})</span>@endif</td></tr>
     <tr><th>Unidad</th><td>{{ $documento->unidad?->etiqueta }}</td></tr>
     <tr><th>Zona</th><td>{{ ucfirst($documento->unidad?->zona?->nombre ?? '-') }}</td></tr>
     <tr><th>Tipo de capacitacion</th><td>{{ $documento->tipo_capacitacion ?? '-' }}</td></tr>

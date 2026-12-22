@@ -240,3 +240,28 @@ a.card:hover { border-color: #c9d3e1; }
 .resumen-rondin th, .resumen-rondin td { border: 1px solid var(--line); padding: .4rem .7rem; text-align: center; }
 .resumen-rondin th { background: #fafbfd; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; }
 .resumen-rondin td:first-child, .resumen-rondin th:first-child { text-align: left; }
+
+/* Tablero de ajustes (estilo Power BI) */
+.slicer { position: sticky; top: .5rem; z-index: 5; }
+.chart-box.chart-lg { height: 300px; }
+.chip-link { display: inline-flex; align-items: center; padding: .25rem .7rem; border-radius: 999px; border: 1px solid var(--line); font-size: .8rem; color: var(--ink-2); text-decoration: none; background: var(--surface); }
+.chip-link:hover { border-color: var(--lusa-blue); color: var(--lusa-blue); }
+.chip-filtro { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 600; text-decoration: none; background: var(--lusa-blue-50); color: var(--lusa-blue); border: 1px solid transparent; }
+.chip-filtro:hover { border-color: var(--lusa-blue); }
+.chip-filtro .bi { font-size: .7rem; }
+.heatmap { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: .72rem; }
+.heatmap th { color: var(--muted); font-weight: 600; text-align: center; padding: 0 2px; }
+.heatmap tbody th { text-align: left; padding-right: .4rem; }
+.heatmap td { padding: 0; min-width: 26px; }
+.heatmap td a, .heatmap td span { display: block; height: 26px; line-height: 26px; text-align: center; border-radius: 6px; }
+.heatmap td span { background: var(--line-soft); }
+.heatmap td a { background: rgba(29, 95, 173, var(--v, .2)); color: #fff; font-weight: 700; text-decoration: none; }
+.heatmap td a:hover { outline: 2px solid var(--lusa-gold); }
+.nav-tabs .nav-link { font-size: .85rem; font-weight: 600; color: var(--muted); border: 0; border-bottom: 2px solid transparent; }
+.nav-tabs .nav-link.active { color: var(--lusa-blue); border-bottom-color: var(--lusa-blue); background: transparent; }
+
+/* Historial del operador en formularios */
+.historial-operador { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .8rem; background: var(--lusa-gold-50); margin-bottom: 1rem; }
+.mini-stat { background: var(--surface); border-radius: 10px; padding: .5rem .7rem; }
+.mini-stat span { display: block; font-size: 1.35rem; font-weight: 800; color: var(--lusa-blue); font-variant-numeric: tabular-nums; }
+.mini-stat small { color: var(--muted); font-size: .75rem; }

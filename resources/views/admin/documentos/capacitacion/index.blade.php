@@ -19,7 +19,7 @@
             <tr>
                 <td class="fw-semibold"><a href="{{ route('admin.documentos-capacitacion.show', $d) }}">{{ $d->folio }}</a></td>
                 <td class="tabular">{{ $d->fecha?->format('d/m/Y') }}</td>
-                <td>{{ $d->operador?->nombre_completo ?? '-' }}<span class="sub">{{ $d->operador?->clave_operador }}</span></td>
+                <td>{{ $d->operador?->nombre_completo ?? $d->persona_nombre ?? '-' }}<span class="sub">{{ $d->operador?->clave_operador ?? $d->persona_clave }}@if($d->persona_tipo && $d->persona_tipo->value !== 'operador') · {{ $d->persona_tipo_etiqueta }}@endif</span></td>
                 <td>{{ $d->unidad?->numero_economico }}</td>
                 <td>{{ $d->tipo_capacitacion ?? '-' }}</td>
                 <td>@if($d->fecha_vencimiento)<x-badge :tone="$d->fecha_vencimiento->isPast() ? 'danger' : 'muted'">{{ $d->fecha_vencimiento->format('d/m/Y') }}</x-badge>@else - @endif</td>

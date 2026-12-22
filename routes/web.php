@@ -13,13 +13,14 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
-// Todo el panel requiere sesion y rol admin/supervisor (antes estaba abierto a cualquiera)
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel'])->group(function () {
+// El panel requiere sesion; cada ruta se habilita segun el rol (ver App\Support\Permisos)
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel', 'permiso'])->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
 
     Route::resource('unidades', Admin\UnidadController::class)->parameters(['unidades' => 'unidad']);
     Route::post('unidades/{unidad}/regenerar-token', [Admin\UnidadController::class, 'regenerarToken'])->name('unidades.regenerar-token');
 
+    Route::get('operadores/{operador}/historial', [Admin\OperadorController::class, 'historial'])->name('operadores.historial');
     Route::resource('operadores', Admin\OperadorController::class)->parameters(['operadores' => 'operador']);
     Route::resource('movimientos', Admin\MovimientoController::class)->parameters(['movimientos' => 'movimiento']);
 
@@ -31,10 +32,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel'])->group(fun
     Route::get('documentos-capacitacion/{documento}/pdf', [Admin\DocumentoCapacitacionController::class, 'pdf'])->name('documentos-capacitacion.pdf');
 
     Route::resource('inventario', Admin\InventarioController::class)->parameters(['inventario' => 'inventario']);
+    Route::get('ajustes/tablero', Admin\AjusteTableroController::class)->name('ajustes.tablero');
     Route::resource('ajustes', Admin\AjusteController::class)->parameters(['ajustes' => 'ajuste']);
     Route::get('ajustes/{ajuste}/pdf', [Admin\AjusteController::class, 'pdf'])->name('ajustes.pdf');
     Route::resource('actividades-generales', Admin\ActividadGeneralController::class)->parameters(['actividades-generales' => 'actividad']);
     Route::resource('tecnologias', Admin\TecnologiaController::class)->parameters(['tecnologias' => 'tecnologia']);
+
+    // Revision de adeudos de operadores y catalogo de ingenieros de sistemas
+    Route::get('revisiones-adeudo/{revision}/pdf', [Admin\RevisionAdeudoController::class, 'pdf'])->name('revisiones-adeudo.pdf');
+    Route::resource('revisiones-adeudo', Admin\RevisionAdeudoController::class)->parameters(['revisiones-adeudo' => 'revision']);
+    Route::resource('ingenieros', Admin\IngenieroController::class)->except('show')->parameters(['ingenieros' => 'ingeniero']);
 
     Route::resource('agendamientos', Admin\AgendamientoController::class)->except('show')->parameters(['agendamientos' => 'agendamiento']);
     Route::post('agendamientos/{agendamiento}/cumplir', [Admin\AgendamientoController::class, 'cumplir'])->name('agendamientos.cumplir');
@@ -66,17 +73,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel'])->group(fun
     // Solo administradores
     Route::middleware('admin')->group(function () {
         Route::resource('usuarios-app', Admin\UsuarioController::class)->parameters(['usuarios-app' => 'usuario']);
+    });
 
-        Route::prefix('importar')->name('importar.')->group(function () {
-            Route::get('/', [Admin\ImportacionController::class, 'index'])->name('index');
-            Route::post('unidades', [Admin\ImportacionController::class, 'unidades'])->name('unidades');
-            Route::post('operadores', [Admin\ImportacionController::class, 'operadores'])->name('operadores');
-            Route::post('tecnologias', [Admin\ImportacionController::class, 'tecnologias'])->name('tecnologias');
-            Route::post('ajustes', [Admin\ImportacionController::class, 'ajustes'])->name('ajustes');
-            Route::post('revisiones', [Admin\ImportacionController::class, 'revisiones'])->name('revisiones');
-            Route::post('actividades', [Admin\ImportacionController::class, 'actividades'])->name('actividades');
-            Route::post('inventario', [Admin\ImportacionController::class, 'inventario'])->name('inventario');
-            Route::get('plantilla-tecnologias', [Admin\ImportacionController::class, 'plantillaTecnologias'])->name('plantilla.tecnologias');
-        });
+    Route::prefix('importar')->name('importar.')->group(function () {
+        Route::get('/', [Admin\ImportacionController::class, 'index'])->name('index');
+        Route::post('unidades', [Admin\ImportacionController::class, 'unidades'])->name('unidades');
+        Route::post('operadores', [Admin\ImportacionController::class, 'operadores'])->name('operadores');
+        Route::post('tecnologias', [Admin\ImportacionController::class, 'tecnologias'])->name('tecnologias');
+        Route::post('ajustes', [Admin\ImportacionController::class, 'ajustes'])->name('ajustes');
+        Route::post('revisiones', [Admin\ImportacionController::class, 'revisiones'])->name('revisiones');
+        Route::post('actividades', [Admin\ImportacionController::class, 'actividades'])->name('actividades');
+        Route::post('inventario', [Admin\ImportacionController::class, 'inventario'])->name('inventario');
+        Route::get('plantilla-tecnologias', [Admin\ImportacionController::class, 'plantillaTecnologias'])->name('plantilla.tecnologias');
     });
 });
