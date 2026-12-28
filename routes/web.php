@@ -38,6 +38,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel', 'permiso'])
     Route::resource('actividades-generales', Admin\ActividadGeneralController::class)->parameters(['actividades-generales' => 'actividad']);
     Route::resource('tecnologias', Admin\TecnologiaController::class)->parameters(['tecnologias' => 'tecnologia']);
 
+    // Gestor de contraseñas: ver una contraseña pide confirmar la propia
+    Route::prefix('gestor-contrasenas')->name('credenciales.')->controller(Admin\CredencialController::class)->group(function () {
+        Route::get('confirmar', 'confirmar')->name('confirmar');
+        Route::post('confirmar', 'confirmarGuardar')->middleware('throttle:10,1')->name('confirmar.guardar');
+        Route::get('serie', 'serie')->name('serie');
+        Route::post('importar', 'importar')->name('importar');
+        Route::post('{credencial}/revelar', 'revelar')->middleware(['gestor.confirmado', 'throttle:30,1'])->name('revelar');
+    });
+    Route::resource('gestor-contrasenas', Admin\CredencialController::class)->names('credenciales')->parameters(['gestor-contrasenas' => 'credencial']);
+
     // Revision de adeudos de operadores y catalogo de ingenieros de sistemas
     Route::get('revisiones-adeudo/{revision}/pdf', [Admin\RevisionAdeudoController::class, 'pdf'])->name('revisiones-adeudo.pdf');
     Route::resource('revisiones-adeudo', Admin\RevisionAdeudoController::class)->parameters(['revisiones-adeudo' => 'revision']);
@@ -79,6 +89,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel', 'permiso'])
         Route::get('/', [Admin\ImportacionController::class, 'index'])->name('index');
         Route::post('unidades', [Admin\ImportacionController::class, 'unidades'])->name('unidades');
         Route::post('operadores', [Admin\ImportacionController::class, 'operadores'])->name('operadores');
+        Route::post('asignaciones', [Admin\ImportacionController::class, 'asignaciones'])->name('asignaciones');
         Route::post('tecnologias', [Admin\ImportacionController::class, 'tecnologias'])->name('tecnologias');
         Route::post('ajustes', [Admin\ImportacionController::class, 'ajustes'])->name('ajustes');
         Route::post('revisiones', [Admin\ImportacionController::class, 'revisiones'])->name('revisiones');

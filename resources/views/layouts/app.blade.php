@@ -29,6 +29,7 @@
             ['admin.qr.index', 'admin.qr.*', 'bi-qr-code', 'Codigos QR'],
         ],
         'Administracion' => [
+            ['admin.credenciales.index', 'admin.credenciales.*', 'bi-key', 'Gestor de contraseñas'],
             ['admin.usuarios-app.index', 'admin.usuarios-app.*', 'bi-people', 'Usuarios'],
             ['admin.importar.index', 'admin.importar.*', 'bi-upload', 'Importar datos'],
         ],

@@ -95,6 +95,58 @@ class ImportacionController extends Controller
     }
 
     /**
+     * Actualiza que operador trae que unidad. Solo toca las unidades del archivo;
+     * las demas asignaciones se quedan como estan. Si el operador no existe se da de alta.
+     */
+    public function asignaciones(ImportarCsvRequest $request)
+    {
+        $vistos = [];
+
+        return $this->procesar($request, ['clave_operador', 'numero_economico'], function (array $fila, int $linea) use (&$vistos) {
+            $clave = $fila['clave_operador'];
+            $economico = $fila['numero_economico'];
+            if ($clave === '' || $economico === '') {
+                return "Linea {$linea}: falta la clave del operador o el numero economico.";
+            }
+            if (isset($vistos[$clave])) {
+                return "Linea {$linea}: el operador {$clave} ya se asigno a la unidad {$vistos[$clave]} en este archivo; un operador solo puede traer una unidad.";
+            }
+            $unidad = Unidad::where('numero_economico', $economico)->first();
+            if (! $unidad) {
+                return "Linea {$linea}: la unidad {$economico} no existe.";
+            }
+            $operador = Operador::where('clave_operador', $clave)->first();
+            $creado = false;
+            if (! $operador) {
+                if (($fila['nombre_completo'] ?? '') === '') {
+                    return "Linea {$linea}: el operador {$clave} no existe y no trae nombre para darlo de alta.";
+                }
+                $operador = Operador::create(['clave_operador' => $clave, 'nombre_completo' => $fila['nombre_completo'], 'activo' => true]);
+                $creado = true;
+            } elseif (! $operador->activo) {
+                $operador->update(['activo' => true]);
+            }
+            $vistos[$clave] = $economico;
+
+            $anterior = $unidad->asignacionVigente()->with('operador')->first();
+            if ($anterior && $anterior->operador_id === $operador->id) {
+                return self::omitida("Linea {$linea}: {$economico} ya tenia a {$clave}.");
+            }
+            $this->asignaciones->asignar($unidad, $operador);
+
+            $partes = ["Unidad {$economico}: ahora la trae {$clave}"];
+            if ($anterior?->operador) {
+                $partes[] = "antes {$anterior->operador->clave_operador}";
+            }
+            if ($creado) {
+                $partes[] = 'operador dado de alta';
+            }
+
+            return self::aviso("Linea {$linea}: " . implode(', ', $partes) . '.');
+        }, 'asignaciones');
+    }
+
+    /**
      * Registro de equipos (Telpos, GPS, radios...). Se actualiza por codigo o IMEI;
      * la unidad es opcional (equipo en almacen, devuelto o fuera de unidad).
      */

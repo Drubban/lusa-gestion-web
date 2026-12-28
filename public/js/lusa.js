@@ -211,6 +211,110 @@
     aplicar();
   });
 
+  // Gestor de contraseñas: ver y copiar piden la contraseña al servidor (con confirmacion
+  // reciente) y la ocultan despues de unos segundos. Nunca se guarda en el navegador.
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const copiarTexto = (texto) => {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texto);
+    // Sin HTTPS (por ejemplo por IP de Tailscale) el portapapeles moderno no existe
+    return new Promise((resolve, reject) => {
+      const area = document.createElement('textarea');
+      area.value = texto;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(area);
+      ok ? resolve() : reject(new Error('copiar'));
+    });
+  };
+  const pedirSecreto = (caja) => fetch(caja.dataset.url + (caja.dataset.notas ? '?notas=1' : ''), {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+    credentials: 'same-origin'
+  }).then((r) => r.json().then((d) => ({ estado: r.status, datos: d })));
+
+  document.querySelectorAll('[data-secreto]').forEach((caja) => {
+    const valor = caja.querySelector('[data-secreto-valor]');
+    const notas = document.querySelector('[data-secreto-notas]');
+    let temporizador = null;
+    const ocultar = () => {
+      valor.textContent = '••••••••';
+      if (notas && caja.dataset.notas) notas.textContent = 'Se muestran al ver la contraseña.';
+    };
+    const obtener = () => pedirSecreto(caja).then(({ estado, datos }) => {
+      if (estado === 423 && datos.confirmar) { window.location.href = datos.confirmar; return null; }
+      if (estado !== 200) { valor.textContent = datos.message || 'No disponible'; return null; }
+      return datos;
+    }).catch(() => { valor.textContent = 'Sin conexion con el servidor'; return null; });
+
+    caja.querySelector('[data-secreto-ver]')?.addEventListener('click', () => {
+      obtener().then((datos) => {
+        if (!datos) return;
+        valor.textContent = datos.contrasena || '(vacia)';
+        if (notas && caja.dataset.notas) notas.textContent = datos.notas || '-';
+        clearTimeout(temporizador);
+        temporizador = setTimeout(ocultar, (datos.segundos || 30) * 1000);
+      });
+    });
+    caja.querySelector('[data-secreto-copiar]')?.addEventListener('click', (e) => {
+      const boton = e.currentTarget;
+      obtener().then((datos) => {
+        if (!datos || !datos.contrasena) return;
+        copiarTexto(datos.contrasena).then(() => {
+          boton.classList.add('text-success');
+          setTimeout(() => boton.classList.remove('text-success'), 1500);
+        }).catch(() => { valor.textContent = 'No se pudo copiar'; });
+      });
+    });
+  });
+
+  // Formulario del gestor: mostrar/ocultar y generar contraseña segura
+  document.querySelectorAll('[data-password-input]').forEach((input) => {
+    const grupo = input.closest('.input-group');
+    grupo?.querySelector('[data-password-toggle]')?.addEventListener('click', () => {
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+    grupo?.querySelector('[data-password-generar]')?.addEventListener('click', () => {
+      const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789#$%&*+-=?@';
+      const bytes = new Uint32Array(16);
+      window.crypto.getRandomValues(bytes);
+      input.value = Array.from(bytes, (b) => letras[b % letras.length]).join('');
+      input.type = 'text';
+    });
+  });
+
+  // Numero de serie: avisa si ya esta en inventario o si se dara de alta al guardar
+  document.querySelectorAll('[data-serie-url]').forEach((input) => {
+    const salida = document.querySelector('[data-serie-resultado]');
+    let espera = null;
+    input.addEventListener('input', () => {
+      clearTimeout(espera);
+      const serie = input.value.trim();
+      if (!salida) return;
+      if (!serie) { salida.textContent = ''; return; }
+      espera = setTimeout(() => {
+        fetch(input.dataset.serieUrl + '?numero=' + encodeURIComponent(serie), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+          .then((r) => r.json())
+          .then((d) => {
+            salida.textContent = '';
+            const linea = document.createElement('span');
+            if (d.encontrado) {
+              linea.className = 'text-success';
+              linea.textContent = 'Encontrado en inventario: ' + d.clave + ' - ' + d.nombre + (d.responsable ? ' (' + d.responsable + ')' : '');
+            } else {
+              linea.className = 'text-warning';
+              linea.textContent = 'No esta en inventario: se dara de alta al guardar.';
+            }
+            salida.appendChild(linea);
+          })
+          .catch(() => { salida.textContent = 'No se pudo consultar el inventario.'; });
+      }, 400);
+    });
+  });
+
   // Codigos QR: <div data-qr="TOKEN"> se dibuja como SVG (libreria qrcode-generator)
   document.querySelectorAll('[data-qr]').forEach((caja) => {
     if (typeof window.qrcode !== 'function') {

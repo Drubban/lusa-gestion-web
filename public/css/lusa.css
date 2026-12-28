@@ -265,3 +265,8 @@ a.card:hover { border-color: #c9d3e1; }
 .mini-stat { background: var(--surface); border-radius: 10px; padding: .5rem .7rem; }
 .mini-stat span { display: block; font-size: 1.35rem; font-weight: 800; color: var(--lusa-blue); font-variant-numeric: tabular-nums; }
 .mini-stat small { color: var(--muted); font-size: .75rem; }
+
+/* Gestor de contraseñas */
+.secreto { display: inline-flex; align-items: center; gap: .1rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.secreto .btn-link { color: var(--muted); }
+.secreto .btn-link:hover { color: var(--lusa-blue); }

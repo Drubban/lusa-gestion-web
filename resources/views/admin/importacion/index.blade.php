@@ -27,6 +27,7 @@
         ['actividades', '5. Actividades generales', 'bi-journal-check', 'fecha, area', 'problema, solucion, status (pendiente, en_proceso, concluido), atendio'],
         ['inventario', '6. Inventario', 'bi-box-seam', 'nombre, categoria', 'clave_inventario, estado (activo, usado, danado, baja, desecho), unidad_medida, ubicacion, mac, folio_inventario, descripcion, marca, modelo, numero_serie, imei, sim, telefono, cantidad, stock, entregado, departamento, area, nombre_recibe, clave_empleado, fecha_entrega, puesto, sede, observaciones'],
         ['tecnologias', '7. Tecnologias (Telpos, GPS, radios)', 'bi-cpu', 'tipo', 'codigo, numero_economico (vacio = sin unidad), ubicacion, numero_serie, modelo, fecha_instalacion, activo, observaciones y los campos del tipo. Se actualiza por codigo o IMEI.'],
+        ['asignaciones', '8. Operador que trae cada unidad', 'bi-person-check', 'clave_operador, numero_economico', 'nombre_completo (para dar de alta al operador si no existe). Solo cambia las unidades del archivo; las demas se quedan igual.'],
     ] as [$ruta, $titulo, $icono, $req, $opc])
         <div class="col-lg-4">
             <form method="POST" action="{{ route('admin.importar.' . $ruta) }}" enctype="multipart/form-data" class="card h-100">
