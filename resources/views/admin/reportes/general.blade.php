@@ -25,7 +25,7 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
                 <span class="small text-muted">Periodo:</span>
                 @foreach ($presets as $texto => [$d, $h])
-                    <a class="chip-link" href="{{ route('admin.reportes.general', ['desde' => $d->toDateString(), 'hasta' => $h->toDateString(), 'secciones' => $secciones, 'zonas' => ($zonas->isEmpty() ? $todasZonas : $zonas)->map->hashid->values()->all()]) }}">{{ $texto }}</a>
+                    <a class="chip-link" href="{{ route('admin.reportes.general', ['desde' => $d->toDateString(), 'hasta' => $h->toDateString(), 'secciones' => $secciones, 'zonas' => ($zonas->isEmpty() ? $todasZonas : $zonas)->map->hashid->values()->all(), 'ingeniero' => $ingeniero?->hashid]) }}">{{ $texto }}</a>
                 @endforeach
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
@@ -40,8 +40,34 @@
                     <label class="check-chip"><input type="checkbox" name="secciones[]" value="{{ $clave }}" @checked(in_array($clave, $secciones, true))> {{ $titulo }}</label>
                 @endforeach
             </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <span class="small text-muted">Firma el reporte:</span>
+                <select name="ingeniero" class="form-select form-select-sm w-auto" data-autosubmit>
+                    <option value="">{{ config('rondines.responsable') }} (por defecto)</option>
+                    @foreach ($ingenieros as $hash => $etiqueta)
+                        <option value="{{ $hash }}" @selected($ingeniero?->hashid === $hash)>{{ $etiqueta }}</option>
+                    @endforeach
+                </select>
+                @if (! $ingenieros)<span class="small text-muted">Da de alta ingenieros en Catalogos &gt; Ingenieros de sistemas.</span>@endif
+            </div>
             <p class="small text-muted mt-2 mb-0">Para PDF: en la ventana de impresion elige "Guardar como PDF", tamaño Carta y activa "Graficos de fondo".</p>
         </form>
+        <div class="reporte-firma-opciones mt-3" data-reporte-firma>
+            <div class="row g-3 align-items-start">
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Firma de {{ $elaboro }}</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <label class="check-chip"><input type="radio" name="modo_firma" value="pantalla" checked> Firmar en pantalla</label>
+                        <label class="check-chip"><input type="radio" name="modo_firma" value="mano"> Dejar linea para firmar a mano</label>
+                    </div>
+                    <p class="small text-muted mt-2 mb-0">La firma solo se usa para imprimir; no se guarda en el sistema.</p>
+                </div>
+                <div class="col-md-8" data-firma-pad>
+                    <x-firma-pad name="firma_reporte" label="Firma del ingeniero" />
+                    <div class="text-danger small d-none mt-n2" data-firma-aviso><i class="bi bi-exclamation-circle me-1"></i>Firma en el recuadro antes de imprimir, o elige "Dejar linea para firmar a mano".</div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="reporte-hoja">
@@ -280,7 +306,9 @@
         @endforeach
 
         <footer class="rep-firma">
+            <img class="rep-firma-img d-none" alt="Firma" data-rep-firma-img>
             <div class="rep-firma-linea">{{ $elaboro }}</div>
+            @if ($ingeniero)<div class="small">Clave {{ $ingeniero->clave }}</div>@endif
             <div class="small text-muted">Departamento de Sistemas · Transportes Lusa</div>
         </footer>
     </div>

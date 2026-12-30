@@ -275,7 +275,7 @@ a.card:hover { border-color: #c9d3e1; }
    Reporte general imprimible
    ========================================================================== */
 .reporte { background: var(--bg, #f4f6f9); min-height: 100vh; padding-bottom: 2rem; }
-.reporte-barra { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line); padding: .9rem 1.25rem; }
+.reporte-barra { background: #fff; border-bottom: 1px solid var(--line); padding: .9rem 1.25rem; }
 .reporte-hoja { max-width: 1020px; margin: 1.25rem auto; background: #fff; border-radius: var(--radius, 14px); padding: 2rem 2.25rem; box-shadow: 0 1px 3px rgba(27, 35, 51, .06); }
 .rep-portada { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; border-bottom: 3px solid var(--lusa-blue); padding-bottom: .9rem; margin-bottom: 1.2rem; }
 .rep-marca { font-size: 2.1rem; font-weight: 800; font-style: italic; color: var(--lusa-blue); line-height: 1; }
@@ -318,3 +318,6 @@ a.card:hover { border-color: #c9d3e1; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .rep-seccion h2 small { margin-left: auto; font-size: .7rem; font-weight: 600; color: var(--muted); }
+.reporte-firma-opciones { border-top: 1px solid var(--line); padding-top: .8rem; }
+.reporte-firma-opciones .signature-box canvas { height: 140px; }
+.rep-firma-img { display: block; max-height: 80px; max-width: 260px; margin: 0 auto -6px; }

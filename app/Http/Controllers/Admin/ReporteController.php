@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\BitacoraService;
+use App\Models\Ingeniero;
 use App\Models\Zona;
 use App\Services\ReporteGeneralService;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class ReporteController extends Controller
             'secciones.*' => ['string'],
             'zonas' => ['nullable', 'array'],
             'zonas.*' => ['string', 'max:64'],
+            'ingeniero' => ['nullable', 'string', 'max:64'],
         ]);
         $hasta = isset($datos['hasta']) ? Carbon::parse($datos['hasta']) : today();
         $desde = isset($datos['desde']) ? Carbon::parse($datos['desde']) : today()->startOfYear();
@@ -41,15 +43,19 @@ class ReporteController extends Controller
         if (array_key_exists('zonas', $datos)) {
             $zonas = $todasZonas->filter(fn ($z) => in_array($z->hashid, $datos['zonas'] ?? [], true));
         } else {
-            $porDefecto = array_map('mb_strtolower', config('reportes.zonas_por_defecto', []));
-            $zonas = $todasZonas->filter(fn ($z) => in_array(mb_strtolower($z->nombre), $porDefecto, true));
+            // Se compara sin mayusculas, acentos, espacios ni guiones ("Central Norte" = "central_norte")
+            $normalizar = fn (string $t) => preg_replace('/[^a-z0-9]/', '', strtolower(\Illuminate\Support\Str::ascii($t)));
+            $porDefecto = array_map($normalizar, config('reportes.zonas_por_defecto', []));
+            $zonas = $todasZonas->filter(fn ($z) => in_array($normalizar($z->nombre), $porDefecto, true));
         }
         if ($zonas->isEmpty() || $zonas->count() === $todasZonas->count()) {
             $zonas = collect();
         }
 
         $reporte = new ReporteGeneralService($desde->toDateString(), $hasta->toDateString(), $zonas->pluck('id')->all());
-        BitacoraService::registrar('reporte.general', null, ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString()]);
+        // Ingeniero que firma: el elegido o, si no hay, el responsable configurado
+        $ingeniero = Ingeniero::findByHashid($datos['ingeniero'] ?? null);
+        BitacoraService::registrar('reporte.general', null, ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString(), 'ingeniero_id' => $ingeniero?->id]);
 
         return view('admin.reportes.general', [
             'desde' => $desde,
@@ -58,7 +64,9 @@ class ReporteController extends Controller
             'datos' => $reporte->generar($secciones),
             'secciones' => $secciones,
             'todas' => ReporteGeneralService::SECCIONES,
-            'elaboro' => config('rondines.responsable'),
+            'elaboro' => $ingeniero ? 'Ing. ' . $ingeniero->nombre_completo : config('rondines.responsable'),
+            'ingeniero' => $ingeniero,
+            'ingenieros' => Ingeniero::opciones($ingeniero?->id),
             'todasZonas' => $todasZonas,
             'zonas' => $zonas,
             'zonasTexto' => $zonas->isEmpty() ? 'Todas las zonas' : $this->lista($zonas->map(fn ($z) => ucwords($z->nombre))->all()),

@@ -111,12 +111,14 @@
       if (!dibujando) return;
       dibujando = false;
       if (trazado) input.value = canvas.toDataURL('image/png');
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     };
     canvas.addEventListener('pointerup', terminar);
     canvas.addEventListener('pointerleave', terminar);
     limpiar?.addEventListener('click', () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       input.value = ''; trazado = false;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     ajustar();
     window.addEventListener('resize', () => { if (!trazado) ajustar(); });
@@ -329,7 +331,10 @@
   });
 
   // Boton de impresion (la hoja de QR se guarda como PDF desde el dialogo del navegador)
-  document.querySelectorAll('[data-imprimir]').forEach((btn) => btn.addEventListener('click', () => window.print()));
+  // El reporte general tiene su propio boton de imprimir (revisa la firma antes)
+  if (!document.querySelector('[data-reporte-firma]')) {
+    document.querySelectorAll('[data-imprimir]').forEach((btn) => btn.addEventListener('click', () => window.print()));
+  }
 
   // Graficas declarativas: <canvas data-chart='{"type":"bar","labels":[],"data":[]}'>
   // Opcionales: datasets (varias series, linea + barras, eje y2), keys + link (clic = filtro
@@ -393,7 +398,7 @@
         },
         scales: circular ? {} : {
           x: { grid: { display: false }, ticks: cfg.horizontal ? { precision: 0 } : {} },
-          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { display: !cfg.horizontal } },
+          y: { beginAtZero: true, ticks: cfg.horizontal ? { autoSkip: false } : { precision: 0 }, grid: { display: !cfg.horizontal } },
           ...(conY2 ? { y2: { beginAtZero: true, position: 'right', grid: { display: false }, ticks: { callback: (v) => dinero(v) } } } : {})
         }
       };
@@ -422,5 +427,34 @@
     }
   }
 
-  document.querySelectorAll('[data-imprimir]').forEach((boton) => boton.addEventListener('click', () => window.print()));
+  // Reporte general: firma del ingeniero. Con "firmar en pantalla" no deja imprimir sin firma.
+  const firmaReporte = document.querySelector('[data-reporte-firma]');
+  const ponerFirma = () => {
+    if (!firmaReporte) return;
+    const modo = (firmaReporte.querySelector('[name="modo_firma"]:checked') || {}).value || 'pantalla';
+    const pad = firmaReporte.querySelector('[data-firma-pad]');
+    const valor = firmaReporte.querySelector('input[name="firma_reporte"]')?.value || '';
+    pad?.classList.toggle('d-none', modo !== 'pantalla');
+    document.querySelectorAll('[data-rep-firma-img]').forEach((img) => {
+      if (modo === 'pantalla' && valor) { img.src = valor; img.classList.remove('d-none'); } else { img.removeAttribute('src'); img.classList.add('d-none'); }
+    });
+  };
+  firmaReporte?.addEventListener('change', ponerFirma);
+  ponerFirma();
+  document.querySelectorAll('[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form?.submit()));
+
+  document.querySelectorAll('[data-imprimir]').forEach((boton) => boton.addEventListener('click', () => {
+    if (firmaReporte) {
+      const modo = (firmaReporte.querySelector('[name="modo_firma"]:checked') || {}).value || 'pantalla';
+      const valor = firmaReporte.querySelector('input[name="firma_reporte"]')?.value || '';
+      const aviso = firmaReporte.querySelector('[data-firma-aviso]');
+      if (modo === 'pantalla' && !valor) {
+        aviso?.classList.remove('d-none');
+        firmaReporte.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      aviso?.classList.add('d-none');
+    }
+    window.print();
+  }));
 })();

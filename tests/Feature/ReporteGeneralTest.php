@@ -30,6 +30,11 @@ class ReporteGeneralTest extends TestCase
         $this->assertMatchesRegularExpression('/<strong>1<\/strong><span>Unidades activas/', $html);
         $this->actingAs($sistemas)->get(route('admin.reportes.general', ['zonas' => [$odz->hashid]]))->assertOk()->assertSee('Zonas: Odz');
 
+        // Ingeniero que firma
+        $ing = \App\Models\Ingeniero::create(['nombres' => 'Yair', 'apellidos' => 'Romero P.', 'clave' => '1001', 'activo' => true]);
+        $this->actingAs($sistemas)->get(route('admin.reportes.general', ['ingeniero' => $ing->hashid]))
+            ->assertOk()->assertSee('Ing. Yair Romero P.')->assertSee('Clave 1001')->assertSee('Firma del ingeniero');
+
         $departamento = Usuario::factory()->create(['departamento_id' => Departamento::create(['nombre' => 'diesel', 'activo' => true])->id]);
         $this->actingAs($departamento)->get(route('admin.reportes.general'))->assertForbidden();
     }
