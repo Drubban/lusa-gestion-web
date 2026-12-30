@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\TipoPersonaDocumento;
+use App\Services\FichaUnidadService;
 use App\Services\HistorialOperadorService;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DepartamentoResource;
@@ -58,6 +59,23 @@ class CatalogoController extends Controller
     /**
      * Resuelve el QR escaneado y devuelve el estado de la unidad para el departamento.
      */
+    /** Ficha completa de la unidad (por el token del QR o por su id). */
+    public function consulta(Request $request, FichaUnidadService $fichas)
+    {
+        $datos = $request->validate([
+            'token' => ['required_without:unidad_id', 'nullable', 'string', 'max:64'],
+            'unidad_id' => ['nullable', 'string', 'max:64'],
+        ]);
+        $unidad = ! empty($datos['token'])
+            ? Unidad::where('token_qr', $datos['token'])->first()
+            : Unidad::findByHashid($datos['unidad_id'] ?? null);
+        if (! $unidad) {
+            return response()->json(['message' => 'El QR no corresponde a ninguna unidad registrada.'], 404);
+        }
+
+        return response()->json($fichas->ficha($unidad));
+    }
+
     public function porQr(Request $request, MovimientoService $movimientos)
     {
         $datos = $request->validate([

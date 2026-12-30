@@ -21,7 +21,7 @@ class UnidadController extends Controller
     {
         [$sort, $dir] = $this->orden($request->sort, $request->direction, ['numero_economico', 'nombre_unidad', 'created_at'], 'numero_economico');
 
-        $unidades = Unidad::with(['zona', 'asignacionVigente.operador'])
+        $unidades = Unidad::with(['zona', 'asignacionVigente.operador', 'tecnologias' => fn ($q) => $q->where('activo', true)->select('id', 'unidad_id', 'tipo', 'activo')])
             ->buscar($request->search)
             ->when($request->filled('estado'), fn ($q) => $q->where('activo', $request->estado === 'activo'))
             ->when($request->zona, fn ($q, $z) => $q->where('zona_id', Zona::decodeHashid($z)))
@@ -50,13 +50,14 @@ class UnidadController extends Controller
         return redirect()->route('admin.unidades.show', $unidad)->with('success', 'Unidad creada correctamente.');
     }
 
-    public function show(Unidad $unidad)
+    public function show(Unidad $unidad, \App\Services\FichaUnidadService $fichas)
     {
+        $tecnologias = $fichas->tecnologias($unidad);
         $unidad->load(['zona', 'asignaciones' => fn ($q) => $q->with('operador')->latest('fecha_inicio'), 'tecnologias', 'agendamientoPendiente']);
         $movimientos = $unidad->movimientos()->with(['departamento', 'usuario'])->latest('fecha_hora')->limit(10)->get();
         $mantenimientos = $unidad->documentosMantenimiento()->latest('fecha')->limit(5)->get();
 
-        return view('admin.unidades.show', compact('unidad', 'movimientos', 'mantenimientos'));
+        return view('admin.unidades.show', compact('unidad', 'movimientos', 'mantenimientos', 'tecnologias'));
     }
 
     public function edit(Unidad $unidad)

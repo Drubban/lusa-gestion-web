@@ -9,6 +9,39 @@
     </x-slot:actions>
 </x-page-header>
 
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Tecnologia instalada</span>
+        <a href="{{ route('admin.tecnologias.create', ['unidad' => $unidad->hashid]) }}" class="btn btn-light btn-sm"><i class="bi bi-plus-lg me-1"></i>Agregar equipo</a>
+    </div>
+    <div class="card-body">
+        <div class="tech-grid">
+            @foreach ($tecnologias as $grupo)
+                @php $tipo = $grupo['tipo']; $instalado = $grupo['equipos']->isNotEmpty(); @endphp
+                <div class="tech-card tech-{{ $tipo->value }} {{ $instalado ? 'is-on' : '' }}">
+                    <div class="tech-card-head">
+                        <span class="tech-ind tech-{{ $tipo->value }} {{ $instalado ? 'is-on' : '' }}"><i class="bi {{ $tipo->icono() }}"></i></span>
+                        <div>
+                            <div class="fw-bold">{{ $tipo->etiqueta() }}</div>
+                            <div class="small {{ $instalado ? 'text-success' : 'text-muted' }}">{{ $instalado ? 'Instalado' : 'No instalado' }}</div>
+                        </div>
+                    </div>
+                    @foreach ($grupo['equipos'] as $e)
+                        <dl class="tech-datos">
+                            @if ($e['codigo'])<dt>Codigo</dt><dd>{{ $e['codigo'] }}</dd>@endif
+                            @foreach ($e['datos'] as $etiqueta => $valor)<dt>{{ $etiqueta }}</dt><dd class="text-break">{{ $valor }}</dd>@endforeach
+                            @if ($e['numero_serie'])<dt>Serie</dt><dd class="text-break">{{ $e['numero_serie'] }}</dd>@endif
+                            @if ($e['modelo'])<dt>Modelo</dt><dd>{{ $e['modelo'] }}</dd>@endif
+                            @if ($e['fecha_instalacion'])<dt>Instalado</dt><dd>{{ $e['fecha_instalacion'] }}</dd>@endif
+                        </dl>
+                        <a href="{{ route('admin.tecnologias.show', $e['id']) }}" class="small">Ver equipo</a>
+                    @endforeach
+                </div>
+            @endforeach
+        </div>
+    </div>
+</div>
+
 <div class="row g-3">
     <div class="col-lg-4">
         <div class="card mb-3"><div class="card-body">
@@ -20,7 +53,7 @@
                 'Registrada' => $unidad->created_at?->format('d/m/Y'),
             ]">
                 <dt>Estado</dt><dd><x-badge :tone="$unidad->activo ? 'success' : 'muted'" dot>{{ $unidad->activo ? 'Activa' : 'Inactiva' }}</x-badge></dd>
-                <dt>Tecnologias</dt><dd>@forelse($unidad->tecnologias as $t)<x-badge tone="primary" class="me-1">{{ $t->tipo->etiqueta() }}</x-badge>@empty - @endforelse</dd>
+                <dt>Tecnologias</dt><dd><x-tech-indicadores :tipos="$tecnologias->filter(fn ($g) => $g['equipos']->isNotEmpty())->pluck('tipo')" /></dd>
             </x-dl>
         </div></div>
         <div class="card qr-card"><div class="card-body">

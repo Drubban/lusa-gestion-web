@@ -64,6 +64,9 @@ Route::middleware(['json', 'firma.app'])->group(function () {
             Route::patch('revisiones/{revision}', [Api\RevisionController::class, 'update']);
         });
 
+        // Consulta de una unidad por QR o desde la lista: operador, tecnologia, mantenimiento...
+        Route::post('unidades/consulta', [Api\CatalogoController::class, 'consulta'])->middleware('permiso.app:unidades:consultar');
+
         Route::get('inventario', [Api\InventarioController::class, 'index'])->middleware('permiso.app:inventario:leer');
 
         Route::middleware('permiso.app:rondines:escribir')->group(function () {

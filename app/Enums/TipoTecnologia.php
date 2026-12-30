@@ -33,6 +33,18 @@ enum TipoTecnologia: string
         };
     }
 
+    /** Icono (Bootstrap Icons) para los indicadores de tecnologia. */
+    public function icono(): string
+    {
+        return match ($this) {
+            self::Barras => 'bi-upc-scan',
+            self::Telpo => 'bi-credit-card-2-front',
+            self::Gps => 'bi-geo-alt',
+            self::Mdvr => 'bi-camera-video',
+            self::Radio => 'bi-broadcast-pin',
+        };
+    }
+
     public function relacion(): string
     {
         return $this->value;

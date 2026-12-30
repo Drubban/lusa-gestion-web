@@ -29,7 +29,7 @@ class Permisos
 
     private const HABILIDADES_SISTEMAS = [
         'catalogos:leer', 'movimientos:escribir', 'agendamientos:leer', 'agendamientos:escribir',
-        'revisiones:escribir', 'inventario:leer', 'rondines:escribir', 'documentos:escribir', 'resumen:leer',
+        'revisiones:escribir', 'inventario:leer', 'rondines:escribir', 'documentos:escribir', 'resumen:leer', 'unidades:consultar',
     ];
 
     public static function permiteRuta(?Usuario $usuario, ?string $ruta): bool

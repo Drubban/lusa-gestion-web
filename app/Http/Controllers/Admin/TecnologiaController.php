@@ -34,9 +34,15 @@ class TecnologiaController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(\Illuminate\Http\Request $request)
     {
-        return view('admin.tecnologias.form', $this->datosFormulario(new Tecnologia(['activo' => true])));
+        $tecnologia = new Tecnologia(['activo' => true]);
+        // Desde la pagina de la unidad llega ?unidad= para dejarla preseleccionada
+        if ($unidad = \App\Models\Unidad::findByHashid($request->query('unidad'))) {
+            $tecnologia->setRelation('unidad', $unidad);
+        }
+
+        return view('admin.tecnologias.form', $this->datosFormulario($tecnologia));
     }
 
     /** Un solo metodo de guardado para todos los subtipos (antes eran 3 switch duplicados). */

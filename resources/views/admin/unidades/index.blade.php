@@ -23,7 +23,7 @@
             <thead><tr>
                 <th><x-sort-link column="numero_economico" label="Economico" /></th>
                 <th><x-sort-link column="nombre_unidad" label="Nombre" /></th>
-                <th>Zona</th><th>Operador</th><th>Estado</th><th></th>
+                <th>Zona</th><th>Operador</th><th>Tecnologia</th><th>Estado</th><th></th>
             </tr></thead>
             <tbody>
             @forelse ($unidades as $u)
@@ -32,6 +32,7 @@
                     <td>{{ $u->nombre_unidad ?: '-' }}</td>
                     <td>{{ ucfirst($u->zona?->nombre ?? '-') }}</td>
                     <td>@if($op = $u->asignacionVigente?->operador){{ $op->nombre_completo }}<span class="sub">{{ $op->clave_operador }}</span>@else<span class="text-muted">Sin asignar</span>@endif</td>
+                    <td><x-tech-indicadores :tipos="$u->tecnologias->pluck('tipo')" /></td>
                     <td><x-badge :tone="$u->activo ? 'success' : 'muted'" dot>{{ $u->activo ? 'Activa' : 'Inactiva' }}</x-badge></td>
                     <td class="table-actions">
                         <x-icon-link :href="route('admin.unidades.edit', $u)" icon="bi-pencil" title="Editar" />
@@ -39,7 +40,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6"><x-empty icon="bi-bus-front" text="No hay unidades con esos filtros." /></td></tr>
+                <tr><td colspan="7"><x-empty icon="bi-bus-front" text="No hay unidades con esos filtros." /></td></tr>
             @endforelse
             </tbody>
         </table>

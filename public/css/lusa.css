@@ -321,3 +321,20 @@ a.card:hover { border-color: #c9d3e1; }
 .reporte-firma-opciones { border-top: 1px solid var(--line); padding-top: .8rem; }
 .reporte-firma-opciones .signature-box canvas { height: 140px; }
 .rep-firma-img { display: block; max-height: 80px; max-width: 260px; margin: 0 auto -6px; }
+
+/* Indicadores de tecnologia (barras, telpo, gps, mdvr, radio) */
+.tech-indicadores { display: inline-flex; gap: .25rem; }
+.tech-ind { width: 1.75rem; height: 1.75rem; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--line-soft, #eef1f5); color: #c3cad6; font-size: .9rem; }
+.tech-ind.is-on.tech-barras { background: #eaf1fa; color: #1d5fad; }
+.tech-ind.is-on.tech-telpo { background: #f3eefc; color: #6e4fb8; }
+.tech-ind.is-on.tech-gps { background: #e7f6ef; color: #2e9e6a; }
+.tech-ind.is-on.tech-mdvr { background: #fdf3dd; color: #b07c06; }
+.tech-ind.is-on.tech-radio { background: #e6f3fb; color: #2f86c4; }
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .8rem; }
+.tech-card { border: 1px solid var(--line); border-radius: 12px; padding: .75rem .85rem; opacity: .75; }
+.tech-card.is-on { opacity: 1; }
+.tech-card-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .4rem; }
+.tech-card-head .tech-ind { width: 2.3rem; height: 2.3rem; font-size: 1.15rem; border-radius: 10px; }
+.tech-datos { display: grid; grid-template-columns: minmax(0, 44%) 1fr; gap: .1rem .6rem; font-size: .8rem; margin: .4rem 0 .2rem; border-top: 1px solid var(--line-soft, #eef1f5); padding-top: .4rem; }
+.tech-datos dt { color: var(--muted); font-weight: 600; }
+.tech-datos dd { margin: 0; font-variant-numeric: tabular-nums; }
