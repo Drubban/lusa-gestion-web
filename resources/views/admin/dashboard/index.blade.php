@@ -4,6 +4,7 @@
 @section('content')
 <x-page-header title="Hola, {{ auth()->user()->nombre_visible }}" subtitle="Resumen operativo de hoy">
     <x-slot:actions>
+        <a href="{{ route('admin.reportes.general') }}" class="btn btn-light"><i class="bi bi-printer me-1"></i>Generar reporte</a>
         <a href="{{ route('admin.movimientos.create') }}" class="btn btn-light"><i class="bi bi-arrow-left-right me-1"></i>Registrar movimiento</a>
         <a href="{{ route('admin.documentos-mantenimiento.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo mantenimiento</a>
     </x-slot:actions>

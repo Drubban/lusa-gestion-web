@@ -45,6 +45,7 @@ class AjusteIndicadoresService
             ->join('operadores as o', 'o.id', '=', 'a.operador_id')
             ->whereBetween('a.fecha', [$f['desde'], $f['hasta']])
             ->when($f['zona_id'], fn ($q, $z) => $q->whereRaw('COALESCE(a.zona_id, u.zona_id) = ?', [$z]))
+            ->when($f['zona_ids'], fn ($q, $ids) => $q->whereIn(DB::raw('COALESCE(a.zona_id, u.zona_id)'), $ids))
             ->when($f['unidad'], fn ($q, $u) => $q->where('u.numero_economico', $u))
             ->when($f['operador_id'], fn ($q, $o) => $q->where('a.operador_id', $o))
             ->when($f['ingeniero'], fn ($q, $i) => $q->where('a.ingeniero', $i))
@@ -280,6 +281,8 @@ class AjusteIndicadoresService
             'hasta' => $hasta,
             'zona_id' => Zona::decodeHashid($f['zona'] ?? null),
             'zona' => $f['zona'] ?? null,
+            // Varias zonas a la vez (lo usa el reporte general)
+            'zona_ids' => array_values(array_filter(array_map('intval', (array) ($f['zona_ids'] ?? [])))),
             'unidad' => isset($f['unidad']) && $f['unidad'] !== '' ? mb_substr(trim((string) $f['unidad']), 0, 20) : null,
             'operador_id' => Operador::decodeHashid($f['operador'] ?? null),
             'operador' => $f['operador'] ?? null,

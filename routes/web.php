@@ -32,6 +32,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'panel', 'permiso'])
     Route::get('documentos-capacitacion/{documento}/pdf', [Admin\DocumentoCapacitacionController::class, 'pdf'])->name('documentos-capacitacion.pdf');
 
     Route::resource('inventario', Admin\InventarioController::class)->parameters(['inventario' => 'inventario']);
+    Route::get('reportes/general', [Admin\ReporteController::class, 'general'])->name('reportes.general');
     Route::get('ajustes/tablero', Admin\AjusteTableroController::class)->name('ajustes.tablero');
     Route::resource('ajustes', Admin\AjusteController::class)->parameters(['ajustes' => 'ajuste']);
     Route::get('ajustes/{ajuste}/pdf', [Admin\AjusteController::class, 'pdf'])->name('ajustes.pdf');

@@ -338,6 +338,9 @@
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     Chart.defaults.color = '#7a8496';
     Chart.defaults.borderColor = '#eef1f5';
+    // En el reporte imprimible las graficas se dibujan sin animacion para que salgan completas al imprimir
+    const modoReporte = !!document.querySelector('[data-modo-reporte]');
+    if (modoReporte) Chart.defaults.animation = false;
     const dinero = (v) => '$' + Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     const tenue = (hex) => hex + '55';
 
@@ -353,7 +356,7 @@
       const datasets = series.map((d, i) => {
         const tipo = d.type || cfg.type;
         const base = palette[d.color || cfg.color || (i ? 'gold' : 'blue')] || palette.blue;
-        const colores = circular ? (cfg.colors || serie) : (tipo === 'bar' ? resaltar(base) : base);
+        const colores = circular ? (cfg.colors || serie) : (tipo === 'bar' ? (d.colors || resaltar(base)) : base);
         return {
           label: d.label || '',
           data: d.data,
@@ -406,7 +409,18 @@
         opciones.onHover = (evt, elementos) => { evt.native.target.style.cursor = elementos.length ? 'pointer' : 'default'; };
       }
 
+      if (cfg.legend === false) opciones.plugins.legend.display = false;
+      if (cfg.max100 && opciones.scales.y) opciones.scales.y.max = 100;
       new Chart(canvas, { type: cfg.type, data: { labels: cfg.labels, datasets }, options: opciones });
     });
+
+    // Al imprimir, las graficas se ajustan al ancho de la hoja
+    if (modoReporte) {
+      const ajustar = () => Object.values(Chart.instances || {}).forEach((c) => c.resize());
+      window.addEventListener('beforeprint', ajustar);
+      window.addEventListener('afterprint', ajustar);
+    }
   }
+
+  document.querySelectorAll('[data-imprimir]').forEach((boton) => boton.addEventListener('click', () => window.print()));
 })();

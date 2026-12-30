@@ -4,6 +4,7 @@
     $menu = [
         'Operacion' => [
             ['admin.dashboard', 'admin.dashboard', 'bi-grid-1x2', 'Inicio'],
+            ['admin.reportes.general', 'admin.reportes.*', 'bi-printer', 'Generar reporte'],
             ['admin.movimientos.index', 'admin.movimientos.*', 'bi-arrow-left-right', 'Entradas y salidas'],
             ['admin.mantenimiento.index', 'admin.mantenimiento.*', 'bi-speedometer2', 'Estado de mantenimiento'],
             ['admin.agendamientos.index', 'admin.agendamientos.*', 'bi-calendar2-check', 'Agendamientos'],
