@@ -9,6 +9,7 @@ use App\Http\Middleware\PermisoApp;
 use App\Http\Middleware\PermisoPanel;
 use App\Http\Middleware\SoloAdmin;
 use App\Http\Middleware\VerificarFirmaApp;
+use App\Http\Middleware\VerificarIntegracionTelpo;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permiso.app' => PermisoApp::class,
             'json' => ForzarJson::class,
             'firma.app' => VerificarFirmaApp::class,
+            'integracion.telpo' => VerificarIntegracionTelpo::class,
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,
         ]);

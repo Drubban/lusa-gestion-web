@@ -12,6 +12,12 @@ use Illuminate\Support\Facades\Route;
 | Los ids viajan ofuscados (hashids).
 */
 
+// Integracion servidor a servidor con telpo-admin (llave de API + firma + respuesta cifrada; ver config/integraciones.php).
+// No usa la firma de la app movil ni Sanctum: no la llama ningun usuario.
+Route::middleware(['json', 'throttle:20,1', 'integracion.telpo'])->prefix('integraciones/telpo')->group(function () {
+    Route::post('unidad-qr', [Api\IntegracionTelpoController::class, 'unidadQr']);
+});
+
 Route::middleware(['json', 'firma.app'])->group(function () {
     Route::get('health', fn () => response()->json(['ok' => true, 'hora' => now()->toIso8601String()]))->middleware('throttle:30,1');
     Route::post('login', [Api\AuthController::class, 'login'])->middleware('throttle:login-app');
