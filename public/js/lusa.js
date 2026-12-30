@@ -431,10 +431,12 @@
   const firmaReporte = document.querySelector('[data-reporte-firma]');
   const ponerFirma = () => {
     if (!firmaReporte) return;
-    const modo = (firmaReporte.querySelector('[name="modo_firma"]:checked') || {}).value || 'pantalla';
+    const modo = (firmaReporte.querySelector('[name="modo_firma"]:checked') || {}).value || 'ninguna';
     const pad = firmaReporte.querySelector('[data-firma-pad]');
     const valor = firmaReporte.querySelector('input[name="firma_reporte"]')?.value || '';
     pad?.classList.toggle('d-none', modo !== 'pantalla');
+    // "Sin nombre ni firma" quita el nombre del ingeniero de la portada y el bloque de firma
+    document.querySelectorAll('[data-rep-elaboro]').forEach((el) => el.classList.toggle('d-none', modo === 'ninguna'));
     document.querySelectorAll('[data-rep-firma-img]').forEach((img) => {
       if (modo === 'pantalla' && valor) { img.src = valor; img.classList.remove('d-none'); } else { img.removeAttribute('src'); img.classList.add('d-none'); }
     });
@@ -445,7 +447,7 @@
 
   document.querySelectorAll('[data-imprimir]').forEach((boton) => boton.addEventListener('click', () => {
     if (firmaReporte) {
-      const modo = (firmaReporte.querySelector('[name="modo_firma"]:checked') || {}).value || 'pantalla';
+      const modo = (firmaReporte.querySelector('[name="modo_firma"]:checked') || {}).value || 'ninguna';
       const valor = firmaReporte.querySelector('input[name="firma_reporte"]')?.value || '';
       const aviso = firmaReporte.querySelector('[data-firma-aviso]');
       if (modo === 'pantalla' && !valor) {

@@ -55,9 +55,10 @@
         <div class="reporte-firma-opciones mt-3" data-reporte-firma>
             <div class="row g-3 align-items-start">
                 <div class="col-md-4">
-                    <label class="form-label small mb-1">Firma de {{ $elaboro }}</label>
+                    <label class="form-label small mb-1">Nombre y firma en el reporte</label>
                     <div class="d-flex flex-wrap gap-2">
-                        <label class="check-chip"><input type="radio" name="modo_firma" value="pantalla" checked> Firmar en pantalla</label>
+                        <label class="check-chip"><input type="radio" name="modo_firma" value="ninguna" checked> Sin nombre ni firma</label>
+                        <label class="check-chip"><input type="radio" name="modo_firma" value="pantalla"> Firmar en pantalla</label>
                         <label class="check-chip"><input type="radio" name="modo_firma" value="mano"> Dejar linea para firmar a mano</label>
                     </div>
                     <p class="small text-muted mt-2 mb-0">La firma solo se usa para imprimir; no se guarda en el sistema.</p>
@@ -81,7 +82,7 @@
                 <h1>Reporte general del Departamento de Sistemas</h1>
                 <div class="rep-periodo">Periodo: {{ $desde->format('d/m/Y') }} al {{ $hasta->format('d/m/Y') }}</div>
                 <div class="rep-periodo">Zonas: {{ $zonasTexto }}</div>
-                <div class="rep-meta">Generado el {{ now()->format('d/m/Y H:i') }} · Elaboro: {{ $elaboro }}</div>
+                <div class="rep-meta">Generado el {{ now()->format('d/m/Y H:i') }}<span data-rep-elaboro> · Elaboro: {{ $elaboro }}</span></div>
             </div>
         </header>
 
@@ -305,7 +306,7 @@
             </section>
         @endforeach
 
-        <footer class="rep-firma">
+        <footer class="rep-firma" data-rep-elaboro>
             <img class="rep-firma-img d-none" alt="Firma" data-rep-firma-img>
             <div class="rep-firma-linea">{{ $elaboro }}</div>
             @if ($ingeniero)<div class="small">Clave {{ $ingeniero->clave }}</div>@endif

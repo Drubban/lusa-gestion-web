@@ -33,7 +33,7 @@ class ReporteGeneralTest extends TestCase
         // Ingeniero que firma
         $ing = \App\Models\Ingeniero::create(['nombres' => 'Yair', 'apellidos' => 'Romero P.', 'clave' => '1001', 'activo' => true]);
         $this->actingAs($sistemas)->get(route('admin.reportes.general', ['ingeniero' => $ing->hashid]))
-            ->assertOk()->assertSee('Ing. Yair Romero P.')->assertSee('Clave 1001')->assertSee('Firma del ingeniero');
+            ->assertOk()->assertSee('Ing. Yair Romero P.')->assertSee('Clave 1001')->assertSee('Firma del ingeniero')->assertSee('Sin nombre ni firma');
 
         $departamento = Usuario::factory()->create(['departamento_id' => Departamento::create(['nombre' => 'diesel', 'activo' => true])->id]);
         $this->actingAs($departamento)->get(route('admin.reportes.general'))->assertForbidden();
