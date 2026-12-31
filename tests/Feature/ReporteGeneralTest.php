@@ -35,6 +35,28 @@ class ReporteGeneralTest extends TestCase
         $this->actingAs($sistemas)->get(route('admin.reportes.general', ['ingeniero' => $ing->hashid]))
             ->assertOk()->assertSee('Ing. Yair Romero P.')->assertSee('Clave 1001')->assertSee('Firma del ingeniero')->assertSee('Sin nombre ni firma');
 
+        // Reporte detallado: listas completas; la contraseña nunca aparece, solo que esta cifrada
+        config(['gestor.clave' => \App\Support\Boveda::generarClave()]);
+        \App\Support\Boveda::reiniciar();
+        $cred = new \App\Models\Credencial(['tipo' => 'equipo_computo', 'nombre_equipo' => 'PC Auditoria', 'usuario' => 'auditor', 'area' => 'auditoria']);
+        $cred->asignarContrasena('Plano-Secreto-77');
+        $cred->save();
+        $op = \App\Models\Operador::create(['clave_operador' => '14058', 'nombre_completo' => 'Arenas Martinez Cristian', 'activo' => true]);
+        \App\Models\AsignacionOperadorUnidad::create(['operador_id' => $op->id, 'unidad_id' => \App\Models\Unidad::where('numero_economico', '139')->value('id'), 'fecha_inicio' => today(), 'vigente' => true]);
+        $html = $this->actingAs($sistemas)->get(route('admin.reportes.general', ['detallado' => 1]))->assertOk()
+            ->assertSee('Reporte detallado del Departamento de Sistemas')
+            ->assertSee('Unidades y operador asignado')->assertSee('Arenas Martinez Cristian')
+            ->assertSee('Gestor de contraseñas')->assertSee('PC Auditoria')->assertSee('(cifrada)')
+            ->assertSee('Rondines nocturnos')->assertDontSee('No se pudo generar')
+            ->getContent();
+        $this->assertStringNotContainsString('Plano-Secreto-77', $html);
+        $this->assertStringNotContainsString($cred->contrasena_cifrada, $html);
+        $this->assertStringNotContainsString('data-chart=', $html);
+        // Solo algunas listas
+        $this->actingAs($sistemas)->get(route('admin.reportes.general', ['detallado' => 1, 'listas' => ['ajustes']]))->assertOk()
+            ->assertSee('Ajustes<small>', false)->assertDontSee('PC Auditoria');
+        \App\Support\Boveda::reiniciar();
+
         $departamento = Usuario::factory()->create(['departamento_id' => Departamento::create(['nombre' => 'diesel', 'activo' => true])->id]);
         $this->actingAs($departamento)->get(route('admin.reportes.general'))->assertForbidden();
     }

@@ -262,6 +262,7 @@ class ReporteGeneralService
         return [
             'total' => $base()->count(),
             'monto' => (float) $base()->sum('monto_reclamado'),
+            'ajustado' => Schema::hasColumn('revisiones_adeudo', 'monto_ajustado') ? (float) $base()->sum('monto_ajustado') : 0,
             'dejo_80' => $base()->where('dejo_80_efectivo', true)->count(),
             'dictamen' => collect(\App\Enums\DictamenAdeudo::cases())->map(fn ($d) => ['etiqueta' => $d->etiqueta(), 'total' => (int) ($dictamen[$d->value] ?? 0)]),
         ];

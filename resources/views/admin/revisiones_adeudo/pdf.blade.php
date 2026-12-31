@@ -35,6 +35,7 @@
     <tr><th>Unidad que traia en el adeudo</th><td>{{ $revision->unidad?->etiqueta }} · Zona {{ ucfirst($revision->unidad?->zona?->nombre ?? '-') }}</td></tr>
     <tr><th>Fecha del adeudo</th><td>{{ $revision->fecha_adeudo->format('d/m/Y') }}</td></tr>
     <tr><th>Monto que reclama el operador</th><td>${{ number_format($revision->monto_reclamado, 2) }}</td></tr>
+    <tr><th>Total ajustado</th><td>{{ $revision->monto_ajustado === null ? 'Pendiente' : '$' . number_format($revision->monto_ajustado, 2) }}</td></tr>
     <tr><th>Dejo el {{ $porcentaje }}% en efectivo</th><td>{!! $marca($revision->dejo_80_efectivo) !!} Si &nbsp;&nbsp; {!! $marca(! $revision->dejo_80_efectivo) !!} No</td></tr>
     <tr><th>Tiene tarea</th><td>{!! $marca($revision->tiene_tarea) !!} Si &nbsp;&nbsp; {!! $marca(! $revision->tiene_tarea) !!} No</td></tr>
     <tr><th>Tipo de revision</th><td>{!! $marca($revision->revision_opto) !!} Optocontrol &nbsp;&nbsp; {!! $marca($revision->revision_videos) !!} Videos</td></tr>

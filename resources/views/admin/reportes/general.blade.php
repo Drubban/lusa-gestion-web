@@ -10,7 +10,7 @@
 @endphp
 
 @section('body')
-<div class="reporte" data-modo-reporte>
+<div class="reporte{{ $detallado ? ' reporte-detallado' : '' }}" data-modo-reporte>
 
     {{-- Barra de opciones (no se imprime) --}}
     <div class="reporte-barra no-print">
@@ -25,7 +25,7 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
                 <span class="small text-muted">Periodo:</span>
                 @foreach ($presets as $texto => [$d, $h])
-                    <a class="chip-link" href="{{ route('admin.reportes.general', ['desde' => $d->toDateString(), 'hasta' => $h->toDateString(), 'secciones' => $secciones, 'zonas' => ($zonas->isEmpty() ? $todasZonas : $zonas)->map->hashid->values()->all(), 'ingeniero' => $ingeniero?->hashid]) }}">{{ $texto }}</a>
+                    <a class="chip-link" href="{{ route('admin.reportes.general', ['desde' => $d->toDateString(), 'hasta' => $h->toDateString(), 'secciones' => $secciones, 'zonas' => ($zonas->isEmpty() ? $todasZonas : $zonas)->map->hashid->values()->all(), 'ingeniero' => $ingeniero?->hashid] + ($detallado ? ['detallado' => 1, 'listas' => $listas] : [])) }}">{{ $texto }}</a>
                 @endforeach
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
@@ -35,11 +35,27 @@
                 @endforeach
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                <span class="small text-muted">Incluir:</span>
-                @foreach ($todas as $clave => $titulo)
-                    <label class="check-chip"><input type="checkbox" name="secciones[]" value="{{ $clave }}" @checked(in_array($clave, $secciones, true))> {{ $titulo }}</label>
-                @endforeach
+                <span class="small text-muted">Tipo:</span>
+                <label class="check-chip check-chip-fuerte"><input type="checkbox" name="detallado" value="1" @checked($detallado) data-autosubmit> Reporte detallado (listas completas)</label>
+                <span class="small text-muted">{{ $detallado ? 'Muestra cada registro en tablas.' : 'Sin marcar: resumen con graficas.' }}</span>
             </div>
+            @if ($detallado)
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                    <span class="small text-muted">Listas:</span>
+                    @foreach ($listasDisponibles as $clave => $titulo)
+                        <label class="check-chip"><input type="checkbox" name="listas[]" value="{{ $clave }}" @checked(in_array($clave, $listas, true))> {{ $titulo }}</label>
+                    @endforeach
+                </div>
+                @foreach ($secciones as $clave)<input type="hidden" name="secciones[]" value="{{ $clave }}">@endforeach
+            @else
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                    <span class="small text-muted">Incluir:</span>
+                    @foreach ($todas as $clave => $titulo)
+                        <label class="check-chip"><input type="checkbox" name="secciones[]" value="{{ $clave }}" @checked(in_array($clave, $secciones, true))> {{ $titulo }}</label>
+                    @endforeach
+                </div>
+                @foreach ($listas as $clave)<input type="hidden" name="listas[]" value="{{ $clave }}">@endforeach
+            @endif
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
                 <span class="small text-muted">Firma el reporte:</span>
                 <select name="ingeniero" class="form-select form-select-sm w-auto" data-autosubmit>
@@ -79,7 +95,7 @@
                 <div class="rep-franja"></div>
             </div>
             <div class="text-end">
-                <h1>Reporte general del Departamento de Sistemas</h1>
+                <h1>Reporte {{ $detallado ? 'detallado' : 'general' }} del Departamento de Sistemas</h1>
                 <div class="rep-periodo">Periodo: {{ $desde->format('d/m/Y') }} al {{ $hasta->format('d/m/Y') }}</div>
                 <div class="rep-periodo">Zonas: {{ $zonasTexto }}</div>
                 <div class="rep-meta">Generado el {{ now()->format('d/m/Y H:i') }}<span data-rep-elaboro> · Elaboro: {{ $elaboro }}</span></div>
@@ -106,7 +122,32 @@
             <p class="rep-nota">Hay {{ $n($resumen['revisiones_abiertas']) }} revisiones de optocontrol abiertas (pendientes o en proceso) a la fecha.</p>
         @endif
 
-        @foreach ($secciones as $clave)
+        {{-- Reporte detallado: una tabla por lista --}}
+        @foreach ($detalle as $clave => $lista)
+            @php $numero++; @endphp
+            <section class="rep-seccion rep-detalle">
+                <h2><span>{{ $numero }}</span>{{ $lista['titulo'] }}<small>{{ number_format($lista['total']) }} {{ $lista['total'] === 1 ? 'registro' : 'registros' }}@if ($zonas->isNotEmpty() && in_array($clave, ['inventario', 'credenciales', 'actividades'], true)) · general, no depende de la zona @endif</small></h2>
+                @if (isset($lista['error']))
+                    <p class="rep-nota">{{ $lista['error'] }}</p>
+                @else
+                    @if ($lista['nota'])<p class="rep-nota">{{ $lista['nota'] }}</p>@endif
+                    @if ($lista['filas'])
+                        <table class="rep-tabla rep-tabla-detalle">
+                            <thead><tr><th>#</th>@foreach ($lista['columnas'] as $col)<th>{{ $col }}</th>@endforeach</tr></thead>
+                            <tbody>
+                            @foreach ($lista['filas'] as $i => $fila)
+                                <tr><td class="text-muted">{{ $i + 1 }}</td>@foreach ($fila as $celda)<td>{{ $celda }}</td>@endforeach</tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    @elseif (! $lista['nota'])
+                        <p class="rep-nota">Sin registros{{ in_array($clave, ['inventario', 'credenciales', 'unidades'], true) ? '' : ' en el periodo' }}.</p>
+                    @endif
+                @endif
+            </section>
+        @endforeach
+
+        @foreach ($detallado ? [] : $secciones as $clave)
             @php $d = $datos[$clave] ?? null; $numero++; @endphp
             @continue(! $d)
             <section class="rep-seccion">
@@ -264,6 +305,7 @@
                             <div class="rep-mini">
                                 <div><strong>{{ $n($d['total']) }}</strong><span>Revisiones</span></div>
                                 <div><strong>{{ $dinero($d['monto']) }}</strong><span>Monto reclamado</span></div>
+                                <div><strong>{{ $dinero($d['ajustado'] ?? 0) }}</strong><span>Total ajustado</span></div>
                                 <div><strong>{{ $n($d['dejo_80']) }}</strong><span>Dejaron el 80% en efectivo</span></div>
                                 @foreach ($d['dictamen'] as $x)<div><strong>{{ $x['total'] }}</strong><span>{{ $x['etiqueta'] }}</span></div>@endforeach
                             </div>

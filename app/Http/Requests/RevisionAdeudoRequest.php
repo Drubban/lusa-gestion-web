@@ -31,6 +31,8 @@ class RevisionAdeudoRequest extends FormularioBase
             'fecha_revision' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:fecha_adeudo'],
             'hora_revision' => ['required', 'date_format:H:i'],
             'monto_reclamado' => ['required', 'numeric', 'min:0', 'max:9999999'],
+            // Lo que realmente se ajusto; puede quedar vacio mientras la revision esta pendiente
+            'monto_ajustado' => ['nullable', 'numeric', 'min:0', 'lte:monto_reclamado'],
             'dejo_80_efectivo' => ['required', 'in:0,1'],
             'tiene_tarea' => ['required', 'in:0,1'],
             'revision_opto' => ['boolean'],
@@ -47,6 +49,11 @@ class RevisionAdeudoRequest extends FormularioBase
         ];
     }
 
+    public function messages(): array
+    {
+        return ['monto_ajustado.lte' => 'El total ajustado no puede ser mayor que el monto que reclama.'];
+    }
+
     public function attributes(): array
     {
         return parent::attributes() + [
@@ -54,6 +61,7 @@ class RevisionAdeudoRequest extends FormularioBase
             'fecha_adeudo' => 'fecha del adeudo',
             'fecha_revision' => 'fecha de revision',
             'monto_reclamado' => 'monto que reclama',
+            'monto_ajustado' => 'total ajustado',
             'dejo_80_efectivo' => 'dejo el 80% en efectivo',
             'tiene_tarea' => 'tiene tarea',
         ];

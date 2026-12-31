@@ -338,3 +338,20 @@ a.card:hover { border-color: #c9d3e1; }
 .tech-datos { display: grid; grid-template-columns: minmax(0, 44%) 1fr; gap: .1rem .6rem; font-size: .8rem; margin: .4rem 0 .2rem; border-top: 1px solid var(--line-soft, #eef1f5); padding-top: .4rem; }
 .tech-datos dt { color: var(--muted); font-weight: 600; }
 .tech-datos dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* Reporte detallado: tablas largas que si pueden partirse entre hojas, en horizontal */
+.check-chip-fuerte { font-weight: 600; }
+.rep-tabla-detalle { font-size: .72rem; break-inside: auto; }
+.rep-tabla-detalle thead { display: table-header-group; }
+.rep-tabla-detalle tr { break-inside: avoid; }
+.rep-tabla-detalle th { background: var(--lusa-blue-50, #eaf1fa); color: var(--lusa-blue, #1d5fad); white-space: nowrap; }
+.rep-tabla-detalle td { vertical-align: top; overflow-wrap: break-word; }
+.rep-tabla-detalle td:first-child, .rep-tabla-detalle th:first-child { white-space: nowrap; width: 1%; }
+.rep-tabla-detalle tbody tr:nth-child(even) td { background: #fafbfd; }
+.reporte-detallado .rep-seccion h2 { break-after: avoid; }
+@page horizontal { size: letter landscape; margin: 9mm 8mm; }
+@media print {
+    .reporte-detallado .reporte-hoja { page: horizontal; }
+    .rep-tabla-detalle { font-size: 7.5pt; }
+    .rep-tabla-detalle th, .rep-tabla-detalle td { padding: 2px 4px; }
+}

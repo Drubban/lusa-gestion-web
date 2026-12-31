@@ -7,7 +7,7 @@
 </x-page-header>
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-3"><x-stat label="Revisiones" :value="number_format($totales->cantidad)" icon="bi-clipboard-check" tone="primary" /></div>
-    <div class="col-6 col-lg-3"><x-stat label="Monto reclamado" :value="'$' . number_format($totales->monto, 2)" icon="bi-cash-coin" tone="accent" /></div>
+    <div class="col-6 col-lg-3"><x-stat label="Reclamado / ajustado" :value="'$' . number_format($totales->monto, 2) . ' / $' . number_format($totales->ajustado, 2)" icon="bi-cash-coin" tone="accent" /></div>
     <div class="col-6 col-lg-3"><x-stat label="Proceden" :value="number_format($totales->procede ?? 0)" icon="bi-check2-circle" tone="success" /></div>
     <div class="col-6 col-lg-3"><x-stat label="Pendientes" :value="number_format($totales->pendiente ?? 0)" icon="bi-hourglass-split" tone="purple" /></div>
 </div>
@@ -23,7 +23,7 @@
         </form>
     </div>
     <div class="table-responsive"><table class="table table-hover">
-        <thead><tr><th>Folio</th><th>Revision</th><th>Operador</th><th>Unidad</th><th class="text-end">Reclama</th><th>80% efectivo</th><th>Tarea</th><th>Revision</th><th>Dictamen</th><th></th></tr></thead>
+        <thead><tr><th>Folio</th><th>Revision</th><th>Operador</th><th>Unidad</th><th class="text-end">Reclama</th><th class="text-end">Ajustado</th><th>80% efectivo</th><th>Tarea</th><th>Revision</th><th>Dictamen</th><th></th></tr></thead>
         <tbody>
         @forelse ($revisiones as $r)
             <tr>
@@ -32,6 +32,7 @@
                 <td>{{ $r->operador?->nombre_completo }}<span class="sub">Clave {{ $r->operador?->clave_operador }}</span></td>
                 <td class="fw-semibold">{{ $r->unidad?->numero_economico }}</td>
                 <td class="text-end tabular">${{ number_format($r->monto_reclamado, 2) }}</td>
+                <td class="text-end tabular">{{ $r->monto_ajustado === null ? '-' : '$' . number_format($r->monto_ajustado, 2) }}</td>
                 <td><x-badge :tone="$r->dejo_80_efectivo ? 'success' : 'danger'">{{ $r->dejo_80_efectivo ? 'Si' : 'No' }}</x-badge></td>
                 <td><x-badge :tone="$r->tiene_tarea ? 'success' : 'muted'">{{ $r->tiene_tarea ? 'Si' : 'No' }}</x-badge></td>
                 <td class="small">{{ implode(', ', $r->tipos_revision) }}</td>

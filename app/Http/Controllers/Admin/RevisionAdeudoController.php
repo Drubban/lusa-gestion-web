@@ -26,7 +26,7 @@ class RevisionAdeudoController extends Controller
         return view('admin.revisiones_adeudo.index', [
             'revisiones' => (clone $base)->with(['operador', 'unidad', 'ingeniero'])
                 ->latest('fecha_revision')->latest('id')->paginate(20)->withQueryString(),
-            'totales' => (clone $base)->selectRaw("COUNT(*) as cantidad, COALESCE(SUM(monto_reclamado),0) as monto,
+            'totales' => (clone $base)->selectRaw("COUNT(*) as cantidad, COALESCE(SUM(monto_reclamado),0) as monto, COALESCE(SUM(monto_ajustado),0) as ajustado,
                 SUM(CASE WHEN dictamen = 'procede' THEN 1 ELSE 0 END) as procede,
                 SUM(CASE WHEN dictamen = 'pendiente' THEN 1 ELSE 0 END) as pendiente")->first(),
             'ingenieros' => Ingeniero::opciones(),

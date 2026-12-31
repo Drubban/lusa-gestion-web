@@ -41,6 +41,7 @@
                 <div class="form-section-title">Reclamo</div>
                 <div class="row">
                     <div class="col-sm-5"><x-form.input type="number" step="0.01" min="0" name="monto_reclamado" label="Monto que reclama ($)" :value="$revision->monto_reclamado" required /></div>
+                    <div class="col-sm-5"><x-form.input type="number" step="0.01" min="0" name="monto_ajustado" label="Total ajustado ($)" :value="$revision->monto_ajustado" hint="Lo que realmente se le ajusto. Dejalo vacio si aun no se define." /></div>
                 </div>
                 <div class="row">
                     @foreach ([['dejo_80_efectivo', '¿Dejo el ' . config('adeudos.porcentaje_efectivo') . '% en efectivo?', $revision->dejo_80_efectivo], ['tiene_tarea', '¿Tiene tarea?', $revision->tiene_tarea]] as [$campo, $texto, $valor])

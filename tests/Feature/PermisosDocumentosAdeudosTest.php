@@ -163,6 +163,16 @@ class PermisosDocumentosAdeudosTest extends TestCase
         $this->actingAs($this->sistemas)->post(route('admin.revisiones-adeudo.store'), ['revision_videos' => '1'] + $datos)->assertSessionHasNoErrors();
 
         $revision = RevisionAdeudo::firstOrFail();
+        $this->assertNull($revision->monto_ajustado);
+        // El total ajustado no puede superar lo que reclama
+        $this->actingAs($this->sistemas)->put(route('admin.revisiones-adeudo.update', $revision), ['revision_videos' => '1', 'monto_ajustado' => '500'] + $datos)
+            ->assertSessionHasErrors('monto_ajustado');
+        $this->actingAs($this->sistemas)->put(route('admin.revisiones-adeudo.update', $revision), ['revision_videos' => '1', 'monto_ajustado' => '300'] + $datos)
+            ->assertSessionHasNoErrors();
+        $revision->refresh();
+        $this->assertSame('300.00', (string) $revision->monto_ajustado);
+        $this->assertSame(150.5, $revision->monto_no_ajustado);
+        $this->actingAs($this->sistemas)->get(route('admin.revisiones-adeudo.index'))->assertOk()->assertSee('$300.00');
         $this->assertTrue($revision->dejo_80_efectivo);
         $this->assertFalse($revision->tiene_tarea);
         $this->actingAs($this->sistemas)->get(route('admin.revisiones-adeudo.show', $revision))->assertOk()->assertSee('RAD-');

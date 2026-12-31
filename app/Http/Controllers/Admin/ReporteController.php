@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Services\BitacoraService;
 use App\Models\Ingeniero;
 use App\Models\Zona;
+use App\Services\ReporteDetalladoService;
 use App\Services\ReporteGeneralService;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -30,6 +32,9 @@ class ReporteController extends Controller
             'zonas' => ['nullable', 'array'],
             'zonas.*' => ['string', 'max:64'],
             'ingeniero' => ['nullable', 'string', 'max:64'],
+            'detallado' => ['nullable', 'boolean'],
+            'listas' => ['nullable', 'array'],
+            'listas.*' => ['string'],
         ]);
         $hasta = isset($datos['hasta']) ? Carbon::parse($datos['hasta']) : today();
         $desde = isset($datos['desde']) ? Carbon::parse($datos['desde']) : today()->startOfYear();
@@ -53,15 +58,31 @@ class ReporteController extends Controller
         }
 
         $reporte = new ReporteGeneralService($desde->toDateString(), $hasta->toDateString(), $zonas->pluck('id')->all());
+
+        // Reporte detallado: listas completas en lugar de graficas.
+        // El gestor de contraseñas solo se incluye si el usuario tiene acceso a el.
+        $detallado = (bool) ($datos['detallado'] ?? false);
+        $listasDisponibles = ReporteDetalladoService::LISTAS;
+        if (! Gate::allows('ruta', 'admin.credenciales.index')) {
+            unset($listasDisponibles['credenciales']);
+        }
+        $listas = array_values(array_intersect($datos['listas'] ?? array_keys($listasDisponibles), array_keys($listasDisponibles)));
+        $detalle = $detallado
+            ? (new ReporteDetalladoService($desde->toDateString(), $hasta->toDateString(), $zonas->pluck('id')->all()))->generar($listas)
+            : [];
         // Ingeniero que firma: el elegido o, si no hay, el responsable configurado
         $ingeniero = Ingeniero::findByHashid($datos['ingeniero'] ?? null);
-        BitacoraService::registrar('reporte.general', null, ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString(), 'ingeniero_id' => $ingeniero?->id]);
+        BitacoraService::registrar('reporte.general', null, ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString(), 'ingeniero_id' => $ingeniero?->id, 'detallado' => $detallado, 'listas' => $detallado ? $listas : null]);
 
         return view('admin.reportes.general', [
             'desde' => $desde,
             'hasta' => $hasta,
             'resumen' => $reporte->resumen(),
-            'datos' => $reporte->generar($secciones),
+            'datos' => $detallado ? [] : $reporte->generar($secciones),
+            'detallado' => $detallado,
+            'detalle' => $detalle,
+            'listas' => $listas,
+            'listasDisponibles' => $listasDisponibles,
             'secciones' => $secciones,
             'todas' => ReporteGeneralService::SECCIONES,
             'elaboro' => $ingeniero ? 'Ing. ' . $ingeniero->nombre_completo : config('rondines.responsable'),

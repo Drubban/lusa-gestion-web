@@ -19,7 +19,7 @@ class RevisionAdeudo extends Model
 
     protected $fillable = [
         'operador_id', 'unidad_id', 'ingeniero_id', 'fecha_adeudo', 'fecha_revision', 'hora_revision',
-        'monto_reclamado', 'dejo_80_efectivo', 'tiene_tarea', 'revision_opto', 'revision_videos',
+        'monto_reclamado', 'monto_ajustado', 'dejo_80_efectivo', 'tiene_tarea', 'revision_opto', 'revision_videos',
         'dictamen', 'observaciones', 'created_by',
     ];
 
@@ -27,6 +27,7 @@ class RevisionAdeudo extends Model
         'fecha_adeudo' => 'date',
         'fecha_revision' => 'date',
         'monto_reclamado' => 'decimal:2',
+        'monto_ajustado' => 'decimal:2',
         'dejo_80_efectivo' => 'boolean',
         'tiene_tarea' => 'boolean',
         'revision_opto' => 'boolean',
@@ -62,6 +63,12 @@ class RevisionAdeudo extends Model
     public function getTiposRevisionAttribute(): array
     {
         return array_keys(array_filter(['Optocontrol' => $this->revision_opto, 'Videos' => $this->revision_videos]));
+    }
+
+    /** Diferencia entre lo reclamado y lo ajustado (null si aun no se captura lo ajustado). */
+    public function getMontoNoAjustadoAttribute(): ?float
+    {
+        return $this->monto_ajustado === null ? null : round((float) $this->monto_reclamado - (float) $this->monto_ajustado, 2);
     }
 
     public function scopeFiltrar($query, array $f)

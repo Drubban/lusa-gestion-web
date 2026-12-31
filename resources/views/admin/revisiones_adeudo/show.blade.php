@@ -18,6 +18,8 @@
                 'Zona' => ucfirst($revision->unidad?->zona?->nombre ?? ''),
                 'Fecha del adeudo' => $revision->fecha_adeudo->format('d/m/Y'),
                 'Monto que reclama' => '$' . number_format($revision->monto_reclamado, 2),
+                'Total ajustado' => $revision->monto_ajustado === null ? 'Sin capturar' : '$' . number_format($revision->monto_ajustado, 2)
+                    . ($revision->monto_no_ajustado > 0 ? ' (no se ajustaron $' . number_format($revision->monto_no_ajustado, 2) . ')' : ''),
                 'Dejo el ' . config('adeudos.porcentaje_efectivo') . '% en efectivo' => $revision->dejo_80_efectivo ? 'Si' : 'No',
                 'Tiene tarea' => $revision->tiene_tarea ? 'Si' : 'No',
                 'Tipo de revision' => implode(', ', $revision->tipos_revision),
